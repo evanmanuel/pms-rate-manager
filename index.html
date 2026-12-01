@@ -364,12 +364,73 @@
     .fn-tile { background:var(--surface-container-low); border-radius:12px; padding:10px 12px; }
     .fn-tile small { display:block; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--secondary); }
     .fn-tile b { display:block; font-size:16px; margin-top:4px; font-variant-numeric:tabular-nums; }
-    .fn-tile.total { background:var(--primary); color:#fff; } .fn-tile.total small { color:#D7E9DE; }
+    .fn-tile.total { background:#E2F6E9; color:#053827; box-shadow:inset 0 0 0 1px rgba(26,107,74,.3); } .fn-tile.total small { color:#053827; } .fn-tile.total b { color:#053827; }
     .fn-group { padding:10px 22px 4px; font-family:'Manrope',sans-serif; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--secondary); background:var(--surface-container-low); }
     .rp-table td.l, .rp-table th.l { text-align:left; }
     .rp-fin .rp-table th:first-child, .rp-fin .rp-table td:first-child { position:sticky; left:0; z-index:1; background:var(--surface-container-lowest); box-shadow:1px 0 0 var(--surface-container-high); }
     .rp-fin .rp-table th:first-child, .rp-fin .rp-table tfoot td:first-child, .rp-fin .rp-table td.fn-group { background:var(--surface-container-low); }
     .fn-muted { color:var(--secondary); font-size:11px; }
+    /* Finance report redesign */
+    .fn-kpis .rp-kpi { box-shadow:none; border:1px solid var(--surface-container-high); border-radius:16px; align-items:flex-start; }
+    .fn-kpis .rp-kpi .k-i { width:36px; height:36px; border-radius:10px; font-size:18px; }
+    .bk-head { align-items:center; }
+    .bk-cur { padding:4px 10px; border-radius:8px; background:var(--surface-container-low); color:var(--secondary); font-size:12px; font-weight:600; white-space:nowrap; }
+    .bk-strip { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin:18px 22px 0; padding:16px; border-radius:12px; background:var(--surface-container-low); border:1px solid var(--surface-container-high); }
+    .bk-strip > div { display:flex; flex-direction:column; gap:3px; min-width:0; }
+    .bk-strip > div + div { border-left:1px solid var(--surface-container-high); padding-left:16px; }
+    .bk-strip small { font-family:'Manrope',sans-serif; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--secondary); }
+    .bk-strip b { font-family:'Manrope',sans-serif; font-size:20px; font-weight:800; color:var(--on-surface); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .bk-strip .bk-main small, .bk-strip .bk-main b { color:var(--primary); }
+    .bk-strip span, .bk-strip a { font-size:12px; color:var(--secondary); }
+    .bk-strip a { color:var(--primary); font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:3px; }
+    .bk-strip a .mso { font-size:14px; } .bk-strip a:hover { text-decoration:underline; }
+    .bk-cols { display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:18px 22px; }
+    .bk-box { border:1px solid var(--surface-container-high); border-radius:12px; padding:12px 16px; align-self:start; }
+    .bk-box-head { display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--surface-container-high); }
+    .bk-box-head small { font-family:'Manrope',sans-serif; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+    .bk-box-head b { font-size:14px; font-variant-numeric:tabular-nums; }
+    .bk-box.in .bk-box-head small, .bk-box.in .bk-box-head b { color:#1A6B4A; }
+    .bk-box.out .bk-box-head small, .bk-box.out .bk-box-head b { color:#b42318; }
+    .bk-line { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:9px 0; font-size:13.5px; }
+    .bk-line + .bk-line { border-top:1px solid var(--surface-container-high); }
+    .bk-line small { display:block; font-size:12px; color:var(--secondary); margin-top:1px; }
+    .bk-line b { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .bk-line.zero, .bk-line.zero b { color:var(--secondary); font-weight:400; }
+    .bk-none { padding:10px 0; font-size:13px; color:var(--secondary); }
+    .bk-zero { margin-top:6px; }
+    .bk-zero summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:8px; background:var(--surface-container-low); color:var(--secondary); font-size:12px; font-weight:600; }
+    .bk-zero summary::-webkit-details-marker { display:none; }
+    .bk-zero summary .mso { font-size:18px; transition:transform .12s; }
+    .bk-zero[open] summary .mso { transform:rotate(180deg); }
+    .bk-zero .bk-line { font-size:12.5px; padding:7px 4px; }
+    .bk-foot { display:flex; gap:8px; align-items:flex-start; margin:0 22px; padding:12px 0 18px; border-top:1px solid var(--surface-container-high); color:var(--secondary); font-size:12.5px; line-height:1.5; }
+    .bk-foot .mso { font-size:18px; flex-shrink:0; }
+    .fn-cvp th, .fn-cvp td { padding:10px 8px !important; font-size:12.5px; }
+    .fn-cvp td:first-child, .fn-cvp th:first-child { padding-left:14px !important; }
+    .rp-fin .rp-table tr.fn-grp th.df { background:var(--surface-container-low); color:var(--secondary); border-left:3px solid #fff; }
+    .fn-legend { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; padding:14px 22px 18px; border-top:1px solid var(--surface-container-high); font-size:12.5px; color:var(--secondary); line-height:1.5; }
+    .fn-legend b { color:var(--on-surface); }
+    .fn-day-pick { display:inline-flex; align-items:center; gap:8px; }
+    .fn-day-pick span { font-family:'Manrope',sans-serif; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--secondary); }
+    .fn-badge { display:inline-block; padding:2px 10px; border-radius:20px; background:var(--surface-container); color:var(--on-surface-variant); font-size:11px; font-weight:700; white-space:nowrap; }
+    .fn-badge.ota { background:#D1E4D8; color:#23342C; }
+    .fn-day-tbl td.fn-notes { white-space:normal; min-width:180px; color:var(--secondary); }
+    .fn-out-ok { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; padding:18px 22px; }
+    .fn-out-ok h3 { font-family:'Manrope',sans-serif; font-size:17px; font-weight:800; color:var(--on-surface); }
+    .fn-ok-pill { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:12px; background:#E2F6E9; color:#053827; font-size:13px; font-weight:700; }
+    .fn-ok-pill .mso { font-size:18px; }
+    @media (max-width:960px) {
+      .bk-strip { grid-template-columns:1fr 1fr; }
+      .bk-strip > div:nth-child(3) { border-left:none; padding-left:0; }
+      .bk-cols { grid-template-columns:1fr; }
+      .fn-legend { grid-template-columns:1fr; gap:6px; }
+    }
+    @media (max-width:560px) {
+      .bk-strip { grid-template-columns:1fr; margin:14px 14px 0; }
+      .bk-strip > div + div { border-left:none; padding-left:0; border-top:1px solid var(--surface-container-high); padding-top:12px; }
+      .bk-cols { padding:14px; } .bk-foot { margin:0 14px; } .fn-legend { padding:12px 14px 16px; }
+      .bk-head { flex-wrap:wrap; }
+    }
     .cp-grid { display:grid; grid-template-columns:1.3fr 1fr; gap:10px 32px; padding:16px 22px 20px; }
     .cp-row { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--surface-container-high); font-size:13px; }
     .cp-row span small { display:block; font-size:11px; color:var(--secondary); margin-top:1px; }
@@ -4932,38 +4993,45 @@ function fnRender() {
 
   if (!_fnDay) _fnDay = baliToday();
   el.innerHTML = `
-    <div class="rp-kpis">
+    <div class="rp-kpis fn-kpis">
       ${kpi('Total Charges', rpShort(t.charges), 'Room ' + rpShort(t.room) + ' · extras ' + rpShort(t.elec + t.misc + t.rebate), 'receipt_long', '#FBEFD9', '#8A5A12')}
-      ${kpi('Payments Received', rpShort(t.paid), 'after refunds · OTA only when paid out', 'payments', '#E3EFE9', '#0B3D2E')}
-      ${kpi('Guests Owe', rpShort(owe), out.filter(x => x.f.balance > 0).length + ' booking(s) · all dates', 'pending_actions', '#FBE3E1', '#b42318')}
-      ${kpi('Credit to Refund', rpShort(credit), out.filter(x => x.f.balance < 0).length + ' booking(s)', 'undo', '', '', true)}
+      ${kpi('Payments Received', rpShort(t.paid), 'after refunds · OTA on payout', 'payments', '#E3EFE9', '#0B3D2E')}
+      ${kpi('Guests Owe', rpShort(owe), out.filter(x => x.f.balance > 0).length + ' booking(s) · all dates', 'account_balance_wallet', owe ? '#FBE3E1' : 'var(--surface-container-low)', owe ? '#b42318' : 'var(--secondary)')}
+      ${kpi('Credit to Refund', rpShort(credit), out.filter(x => x.f.balance < 0).length + ' booking(s)' + (credit ? ' · to refund' : ' · balanced'), 'assignment_return', credit ? '#FBF1D9' : 'var(--surface-container-low)', credit ? '#8C5A00' : 'var(--secondary)')}
     </div>
 
     ${fnCashHTML()}
 
     <section class="rp-card">
-      <div class="rp-card-head"><h3>Charges vs Payments</h3><span class="rp-sub">${period} · all rooms · IDR · click a month for its transactions</span></div>
-      <div class="rp-table-wrap"><table class="rp-table">
-        <thead><tr class="fn-grp"><th></th><th colspan="5" class="ch">Charges</th><th colspan="5" class="py">Payments</th><th class="df" colspan="2"></th></tr>
-          <tr><th>Month</th><th class="ch">Room</th><th class="ch">Electricity</th><th class="ch">Misc</th><th class="ch">Rebate</th><th class="ch tot">Total Charges</th>
-          <th class="py">Room Paid</th><th class="py">Electricity Paid</th><th class="py">Misc Paid</th><th class="py">Refunds</th><th class="py tot">Total Payments</th><th class="df">Difference</th><th class="df">Awaiting OTA Payout</th></tr></thead>
+      <div class="rp-card-head"><h3>Charges vs Payments</h3><span class="rp-sub">${period} · all rooms · IDR · click a month row to see its transactions</span></div>
+      <div class="rp-table-wrap"><table class="rp-table fn-cvp">
+        <thead><tr class="fn-grp"><th></th><th colspan="5" class="ch">Charges</th><th colspan="5" class="py">Payments</th><th class="df">Net</th></tr>
+          <tr><th>Month</th><th class="ch">Room</th><th class="ch">Elec</th><th class="ch">Misc</th><th class="ch">Rebate</th><th class="ch tot">Total</th>
+          <th class="py">Room</th><th class="py">Elec</th><th class="py">Misc</th><th class="py">Refunds</th><th class="py tot">Total</th><th class="df">Diff</th></tr></thead>
         <tbody>${sorted.map(r => `<tr class="${f === r.ym ? 'sel-row' : ''}" style="cursor:pointer" onclick="fnFocus('${r.ym}')">
           <td><b>${rpLabel(r.ym)}</b>${tag(r.when)}</td><td class="ch">${n(r.room)}</td><td class="ch">${n(r.elec)}</td><td class="ch">${n(r.misc)}</td><td class="ch">${sgn(r.rebate)}</td><td class="ch tot"><b>${rpNum(r.charges)}</b></td>
-          <td class="py">${n(r.pRoom)}</td><td class="py">${n(r.pElec)}</td><td class="py">${n(r.pMisc)}</td><td class="py">${sgn(r.refunds)}</td><td class="py tot"><b>${rpNum(r.paid)}</b></td><td class="df">${diffCell(r.diff)}</td><td class="df">${r.awaitOta ? `<span class="rp-neg">${rpNum(r.awaitOta)}</span>` : '<span class="fn-muted">0</span>'}</td></tr>`).join('')}</tbody>
+          <td class="py">${n(r.pRoom)}</td><td class="py">${n(r.pElec)}</td><td class="py">${n(r.pMisc)}</td><td class="py">${sgn(r.refunds)}</td><td class="py tot"><b>${rpNum(r.paid)}</b></td><td class="df">${diffCell(r.diff)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><td>Total</td><td class="ch">${rpNum(t.room)}</td><td class="ch">${rpNum(t.elec)}</td><td class="ch">${rpNum(t.misc)}</td><td class="ch">${rpSigned(t.rebate)}</td><td class="ch tot">${rpNum(t.charges)}</td>
-          <td class="py">${rpNum(t.pRoom)}</td><td class="py">${rpNum(t.pElec)}</td><td class="py">${rpNum(t.pMisc)}</td><td class="py">${rpSigned(t.refunds)}</td><td class="py tot">${rpNum(t.paid)}</td><td class="df">${Math.round(t.diff) === 0 ? 'Balanced' : rpSigned(t.diff)}</td><td class="df">${rpNum(t.awaitOta)}</td></tr></tfoot>
+          <td class="py">${rpNum(t.pRoom)}</td><td class="py">${rpNum(t.pElec)}</td><td class="py">${rpNum(t.pMisc)}</td><td class="py">${rpSigned(t.refunds)}</td><td class="py tot">${rpNum(t.paid)}</td><td class="df"><span class="${t.diff < 0 ? 'rp-neg' : ''}">${Math.round(t.diff) === 0 ? 'Balanced' : rpSigned(t.diff)}</span></td></tr></tfoot>
       </table></div>
-      <div class="rp-empty" style="border-top:1px solid var(--surface-container-high)">Difference = payments − charges in the month. <b>Negative</b>: money not received yet — a guest still owes, or an OTA payout is pending (see Awaiting OTA Payout). <b>Positive</b>: money received ahead (e.g. deposits for a later stay). OTA Collect money counts only when the OTA payout is received. Room charges follow the nights stayed; payments follow the payment date; refunds are money handed back to guests.</div>
+      <div class="fn-legend">
+        <p><b>Negative diff:</b> money not received yet — a guest owes, or an OTA payout is pending${t.awaitOta ? ` (${rpNum(t.awaitOta)} in this period)` : ''}.</p>
+        <p><b>Positive diff:</b> money received ahead, e.g. a payment for a later stay.</p>
+        <p><b>Timing:</b> room charges follow the nights stayed; payments follow the payment date; OTA money counts on the payout date.</p>
+      </div>
     </section>
 
     ${f ? fnMonthHTML(rows.find(r => r.ym === f), resById) : ''}
 
     <section class="rp-card" id="fn-day">${fnDayHTML(resById)}</section>
 
-    <section class="rp-card">
+    ${out.length ? `<section class="rp-card">
       <div class="rp-card-head"><h3>Outstanding Balances</h3><span class="rp-sub">All dates · all rooms · click a guest to open the booking</span></div>
       ${fnOutstandingHTML(out)}
-    </section>`;
+    </section>` : `<section class="rp-card fn-out-ok">
+      <div><h3>Outstanding Balances</h3><span class="rp-sub">All dates · all rooms · click a guest to open the booking</span></div>
+      <span class="fn-ok-pill"><span class="mso">check_circle</span>Every booking is balanced.</span>
+    </section>`}`;
 }
 function fnFocus(ym) {
   _rp.focus = _rp.focus && _rp.focus.kind === 'fin' && _rp.focus.month === ym ? null : { kind: 'fin', month: ym };
@@ -5030,44 +5098,49 @@ function fnCashHTML() {
   const before = flows.filter(x => x.d < fromD).reduce((s, x) => s + x.v, 0);
   const inP = flows.filter(x => x.d >= fromD && x.d < lastDay);
   const sumK = k => inP.filter(x => x.k === k).reduce((s, x) => s + x.v, 0);
-  const move = inP.reduce((s, x) => s + x.v, 0);
+  const totIn = inP.filter(x => x.v > 0).reduce((s, x) => s + x.v, 0);
+  const totOut = inP.filter(x => x.v < 0).reduce((s, x) => s + x.v, 0);
+  const move = totIn + totOut;
   const closing = before + move;
-  // deposits held for guests at the end of the period
   const depHeld = flows.filter(x => (x.k === 'depIn' || x.k === 'depOut') && x.d < lastDay).reduce((s, x) => s + x.v, 0)
     - _rp.pays.filter(p => p.method === 'From deposit' && p.paid_on && p.paid_on < lastDay).reduce((s, p) => s + Number(p.amount), 0);
   const otaWaiting = _rp.pays.filter(p => p.method === 'OTA Collect' && !p.ota_received_on).reduce((s, p) => s + Number(p.amount), 0);
   const period = rpLabel(_rp.from) + (_rp.from === _rp.to ? '' : ' – ' + rpLabel(_rp.to));
-  const endIsToday = lastDay > T;
-  const endLbl = endIsToday ? 'today, ' + fmtDateLong(T) : fmtDateLong(isoPlus(lastDay, -1));
-  const startLbl = fmtDateLong(isoPlus(fromD, -1));
-  const amt = v => Math.round(v) ? `<span class="${v < 0 ? 'rp-neg' : ''}">${v < 0 ? '−' : ''}${rpNum(Math.abs(v))}</span>` : '<span class="fn-muted">0</span>';
-  const line = (l, v, cls = '', sub = '') => `<div class="cp-row ${cls}"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b>${typeof v === 'number' ? amt(v) : v}</b></div>`;
-  const expLines = EXP_KINDS.filter(k => k !== 'Owner').map(k => line(k, sumK('exp:' + k))).join('');
-  return `<section class="rp-card">
-    <div class="rp-card-head"><h3>Bank Account</h3><span class="rp-sub">${period} · whole property · compare the balance with your bank app</span></div>
-    <div class="cp-grid">
-      <div class="cp-col">
-        ${line('Balance brought forward', before, 'bf', 'up to ' + startLbl + ' · account opened at 0')}
-        <div class="cp-sec">Money in</div>
-        ${line('Guest payments', sumK('guest'), '', 'bank transfer (cash is banked)')}
-        ${line('OTA payouts received', sumK('ota'), '', 'counted on the payout date')}
-        ${line('Security deposits received', sumK('depIn'))}
-        ${line('Owner top-ups', sumK('ownIn'))}
-        <div class="cp-sec">Money out</div>
-        ${line('Refunds to guests', sumK('refund'))}
-        ${line('Security deposits returned', sumK('depOut'))}
-        ${expLines}
-        ${line('Owner withdrawals', sumK('ownOut'))}
-        ${line('Movement in this period', `<span class="${move < 0 ? 'rp-neg' : 'rp-pos'}">${rpSigned(move)}</span>`, 'mv')}
-        ${line('Balance in bank (system)', amt(closing), 'tot', 'as of ' + endLbl)}
-        ${line('of which guest deposits held', depHeld, 'sub')}
-        ${line('business money', closing - depHeld, 'sub')}
+  const endLbl = lastDay > T ? 'As of today, ' + fmtShort(T) : 'As of ' + fmtDateLong(isoPlus(lastDay, -1));
+  const num = v => (v < 0 ? '−' : '') + rpNum(Math.abs(v));
+  const line = (l, v, sub = '', out = false) => `<div class="bk-line${Math.round(v) ? '' : ' zero'}">
+      <span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b class="${out && Math.round(v) ? 'rp-neg' : ''}">${Math.round(v) ? num(v) : '0'}</b></div>`;
+  const ins = [
+    line('Guest payments', sumK('guest'), 'Bank transfer (cash is banked)'),
+    line('OTA payouts received', sumK('ota'), 'Counted on the payout date'),
+    line('Security deposits received', sumK('depIn')),
+    line('Owner top-ups', sumK('ownIn')),
+  ].join('');
+  const outs = [['Refunds to guests', sumK('refund')], ['Security deposits returned', sumK('depOut')],
+    ...EXP_KINDS.filter(k => k !== 'Owner').map(k => [k, sumK('exp:' + k)]), ['Owner withdrawals', sumK('ownOut')]];
+  const outMoved = outs.filter(([, v]) => Math.round(v)), outZero = outs.filter(([, v]) => !Math.round(v));
+  return `<section class="rp-card bk-card">
+    <div class="rp-card-head bk-head"><div><h3>Bank Account</h3><span class="rp-sub">${period} · whole property · compare the system balance with your bank app</span></div><span class="bk-cur">Currency: IDR</span></div>
+    <div class="bk-strip">
+      <div><small>Brought forward</small><b>${num(before)}</b><span>Up to ${fmtShort(isoPlus(fromD, -1))} · opened at 0</span></div>
+      <div><small>Movement in period</small><b class="${move < 0 ? 'rp-neg' : 'rp-pos'}">${rpSigned(move)}</b><span>+${rpNum(totIn)} in · −${rpNum(-totOut)} out</span></div>
+      <div class="bk-main"><small>Balance in bank (system)</small><b>${num(closing)}</b><span>${rpShort(depHeld)} deposits · ${rpShort(closing - depHeld)} business · ${endLbl}</span></div>
+      <div><small>Not in bank yet (OTA)</small><b class="${otaWaiting ? 'rp-neg' : ''}">${rpNum(otaWaiting)}</b><a onclick="rpTab('ota')">See OTA Receivables<span class="mso">arrow_forward</span></a></div>
+    </div>
+    <div class="bk-cols">
+      <div class="bk-box in">
+        <div class="bk-box-head"><small>Money in</small><b>+${rpNum(totIn)}</b></div>
+        ${ins}
       </div>
-      <div class="cp-col side">
-        ${line('Not in the bank yet: OTA awaiting payout', rpNum(otaWaiting), otaWaiting ? 'neg' : '', 'all dates · see OTA Receivables')}
-        <div class="fn-muted" style="margin-top:10px;line-height:1.55">If the bank app shows a different balance, something was not recorded: a guest payment, an expense (electricity, misc, bank fee, salary) or owner money in / out. Cash received must be banked and recorded as Bank Transfer.</div>
+      <div class="bk-box out">
+        <div class="bk-box-head"><small>Money out</small><b>${totOut ? '−' + rpNum(-totOut) : '0'}</b></div>
+        ${outMoved.map(([l, v]) => line(l, v, '', true)).join('') || '<div class="bk-none">No money out in this period.</div>'}
+        ${outZero.length ? `<details class="bk-zero"><summary><span>${outZero.length} other categor${outZero.length === 1 ? 'y' : 'ies'} with 0 movement</span><span class="mso">expand_more</span></summary>
+          ${outZero.map(([l, v]) => line(l, v)).join('')}</details>` : ''}
       </div>
-    </div></section>`;
+    </div>
+    <div class="bk-foot"><span class="mso">info</span><p>If your bank app shows a different balance, check for an unrecorded guest payment, expense (electricity, misc, bank fee, salary) or owner transfer. Cash received must be banked and recorded as Bank Transfer.</p></div>
+  </section>`;
 }
 /* ── Expenses (property costs) and the profit on what we charge guests for electricity / misc ── */
 let _expOpen = false;
@@ -5158,7 +5231,7 @@ function fnDayHTML(resById) {
   const depNet = real.filter(p => p.kind === 'Deposit').reduce((s, p) => s + Number(p.amount), 0);
   const outs = refunds.reduce((s, c) => s + Number(c.amount), 0) + exps.reduce((s, e) => s + expBank(e), 0);
   const total = guestIn + otaIn + depNet + outs;
-  const tile = (l, v, cls = '') => `<div class="fn-tile ${cls}"><small>${l}</small><b>${rpSigned(v).replace(/^\+/, '')}</b></div>`;
+  const tile = (l, v, cls = '') => `<div class="fn-tile ${cls}"><small>${l}</small><b class="${v < 0 ? 'rp-neg' : ''}">${cls ? rpSigned(v) : (v < 0 ? '−' : '') + rpNum(Math.abs(v))}</b></div>`;
   const list = [
     ...chs.map(c => c.kind === 'Refund'
       ? { date: c.charged_on, rid: c.reservation_id, type: 'Refund to guest', method: c.method || '', notes: c.notes, charge: null, paid: Number(c.amount) }
@@ -5169,12 +5242,21 @@ function fnDayHTML(resById) {
           notes: p.notes + (p.method === 'From deposit' ? ' (paid from the deposit — no bank movement)' : fnIsReal(p) ? '' : ' (internal move)'), charge: null, paid: fnIsReal(p) ? Number(p.amount) : null }),
     ...exps.map(e => ({ date: e.spent_on, rid: null, type: e.kind === 'Owner' ? (Number(e.amount) < 0 ? 'Owner withdrawal' : 'Owner top-up') : `Expense – ${e.kind}`, method: 'Bank Transfer', notes: e.notes, charge: null, paid: expBank(e) })),
   ];
-  return `<div class="rp-card-head fn-day-head"><div><h3>Daily Reconciliation</h3><span class="rp-sub">Everything that went in or out of the bank on the day — check it against the bank statement</span></div>
-      <input type="date" value="${d}" max="${baliToday()}" onchange="_fnDay=this.value||baliToday();document.getElementById('fn-day').innerHTML=fnDayHTML(fnResById())"></div>
-    <div class="fn-tiles">${tile('Guest payments', guestIn)}${tile('OTA payouts received', otaIn)}${tile('Deposits (in − returned)', depNet)}${tile('Refunds, expenses & owner (net)', outs)}${tile('Net bank movement', total, 'total')}</div>
-    <div class="rp-table-wrap"><table class="rp-table">
-      <thead><tr><th class="l">Date</th><th class="l">Guest</th><th class="l">Type</th><th class="l">Method</th><th class="l">Notes</th><th>Charge</th><th>Payment</th></tr></thead>
-      <tbody>${list.length ? fnTxRows(resById, list) : `<tr><td colspan="7" style="text-align:center;color:var(--secondary)">Nothing posted on ${fmtDateLong(d)}</td></tr>`}</tbody>
+  const bank = list.filter(x => x.paid !== null && Math.round(x.paid));   // only what moved the bank
+  const openG = r => r ? `<span class="rp-guest" onclick="openReservation('${r.id}','report')">${escHtml(r.guest_name)}</span>` : '<span class="fn-muted">—</span>';
+  const badge = m => m ? `<span class="fn-badge${m === 'OTA Collect' ? ' ota' : ''}">${escHtml(m)}</span>` : '';
+  return `<div class="rp-card-head fn-day-head"><div><h3>Daily Reconciliation</h3><span class="rp-sub">Everything that went in or out of the bank on the selected day</span></div>
+      <label class="fn-day-pick"><span>Date</span><input type="date" value="${d}" max="${baliToday()}" onchange="_fnDay=this.value||baliToday();document.getElementById('fn-day').innerHTML=fnDayHTML(fnResById())"></label></div>
+    <div class="fn-tiles">${tile('Guest payments', guestIn)}${tile('OTA payouts', otaIn)}${tile('Deposits (net)', depNet)}${tile('Expenses, refunds & owner', outs)}${tile('Net bank movement', total, 'total')}</div>
+    <div class="rp-table-wrap"><table class="rp-table fn-day-tbl">
+      <thead><tr><th class="l">Date</th><th class="l">Guest / Room</th><th class="l">Type</th><th class="l">Method</th><th class="l">Notes</th><th>Amount</th></tr></thead>
+      <tbody>${bank.length ? bank.map(x => `<tr>
+        <td class="l">${fmtShort(x.date)}</td>
+        <td class="l">${openG(resById[x.rid])}${resById[x.rid] ? `<div class="fn-muted">${escHtml(resById[x.rid].room_name || '')}</div>` : ''}</td>
+        <td class="l">${escHtml(x.type)}</td><td class="l">${badge(x.method)}</td>
+        <td class="l fn-notes">${escHtml(x.notes || '')}</td>
+        <td><b class="${x.paid < 0 ? 'rp-neg' : 'rp-pos'}">${rpSigned(x.paid)}</b></td></tr>`).join('')
+      : `<tr><td colspan="6" style="text-align:center;color:var(--secondary)">No bank movement on ${fmtDateLong(d)}</td></tr>`}</tbody>
     </table></div>`;
 }
 function fnOutstandingHTML(out) {
