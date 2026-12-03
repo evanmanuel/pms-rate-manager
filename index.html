@@ -1108,6 +1108,12 @@
       width: 100%; border-collapse: collapse;
       background: var(--surface-container-lowest);
     }
+    .allres-table td.c-mob { display:none; }
+    .av-mini { display:none; }
+    .rd-jump { display:none; }
+    #rd-misc, #rd-docs, #rd-history, .rd-notes { scroll-margin-top:calc(70px + env(safe-area-inset-top)); }
+    .nm-first { display:none; }
+    .allres-date { display:contents; } .allres-date > span { display:none; }
     .allres-table th {
       background: var(--surface-container-low);
       padding: 13px 16px; text-align: left;
@@ -1197,6 +1203,7 @@
     .fx-amt { font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
     .fx-add { display:grid; grid-template-columns:175px 210px 1fr auto; gap:10px; align-items:end; margin-bottom:6px; padding-bottom:14px; border-bottom:1px dashed var(--surface-container-high); }
     .fx-add.pay { grid-template-columns:165px 160px 200px 1fr auto; }
+    .fx-add > .form-group { min-width:0; } .fx-add select, .fx-add input { min-width:0; max-width:100%; }   /* a long option must not spill over the next field */
     .fx-add.exp { grid-template-columns:165px 150px 190px 1fr auto; }
     .fx-add.exp[data-owner="1"] { grid-template-columns:150px 170px 150px 180px 1fr auto; }
     .fx-add .form-group { gap:6px; min-width:0; }
@@ -1864,6 +1871,65 @@
   
     /* ── Phone (≤600px): bottom menu bar replaces the slide-out menu ── */
     @media (max-width: 600px) {
+      /* All Reservations: compact cards, the whole card opens the booking */
+      .allres-date { display:flex; flex-direction:column; gap:4px; min-width:0; }
+      .allres-date > span { display:block; font-family:'Manrope',sans-serif; font-size:10px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--secondary); }
+      .allres-table tbody tr { grid-template-columns:1fr auto; gap:6px 12px; padding:14px 16px; cursor:pointer;
+        grid-template-areas: "conf status" "guest status" "mob rev"; }
+      .allres-table td.c-arr, .allres-table td.c-dep, .allres-table td.c-room, .allres-table td.c-nights, .allres-table td.c-adr, .allres-table td.c-view { display:none !important; }
+      .allres-table td.c-mob { display:block; grid-area:mob; font-size:12.5px !important; color:var(--secondary); align-self:end; }
+      .allres-table td.c-rev { align-self:end; text-align:right; font-weight:700; }
+      .allres-table td.c-rev::before { display:none !important; }
+      .allres-table td.c-status { align-self:start; }
+      .allres-table td.c-conf .allres-conf { font-size:11px; }
+      .allres-table td.c-guest .allres-guest { font-size:15px; }
+
+      /* Booking page: jump buttons */
+      .rd-jump { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:-4px 0 16px; }
+      .rd-jump button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; border:1px solid var(--surface-container-high); border-radius:12px; background:var(--surface-container-lowest);
+        font-family:'Manrope',sans-serif; font-size:10px; font-weight:800; letter-spacing:.04em; color:var(--primary); cursor:pointer; }
+      .rd-jump .mso { font-size:19px; }
+
+      /* Calendar: one summary line instead of four cards */
+      #page-calendar .av-tiles { display:none; }
+      #page-calendar .av-head .page-header-text p { display:none; }
+      .av-mini { display:flex; flex-wrap:wrap; gap:6px 14px; margin:-6px 0 16px; padding:10px 14px; border-radius:14px; background:var(--surface-container-lowest); border:1px solid var(--surface-container-high); font-size:12.5px; color:var(--secondary); }
+      .av-mini b { color:var(--on-surface); font-family:'Manrope',sans-serif; }
+
+      /* Forms: Save always reachable at the bottom of the screen */
+      .form-actions, .rd-edit-actions { position:sticky; bottom:calc(46px + env(safe-area-inset-bottom)); z-index:40; background:rgba(255,255,255,.96); backdrop-filter:blur(6px);
+        margin:12px -12px 0; padding:10px 12px; border-radius:16px; box-shadow:0 -4px 18px rgba(13,28,47,.10); border-top:none; }
+      .form-actions { flex-direction:row-reverse; gap:8px; }
+      .form-actions .btn-text { display:none; }
+      .form-actions-right { flex-wrap:nowrap; }
+      .form-actions-right .save-chip { display:none; }
+      .rd-edit-actions > button { flex:1; justify-content:center; }
+
+      /* Bank Account: balance in bank first */
+      .bk-strip > .bk-main { order:-1; border-top:none !important; padding-top:0 !important; }
+      .bk-strip > .bk-main ~ div, .bk-strip > div:first-child { border-top:1px solid var(--surface-container-high); padding-top:12px; }
+      .bk-strip .bk-main b { font-size:24px; }
+
+      /* Menu handle: soft strip so it never sits on top of text */
+      .mdock::before { content:''; position:absolute; left:0; right:0; bottom:0; height:calc(40px + env(safe-area-inset-bottom)); pointer-events:none;
+        background:linear-gradient(to top, rgba(249,250,246,.97) 55%, rgba(249,250,246,0)); transition:opacity .2s; }
+      .mdock.open::before { opacity:0; }
+
+      /* Dashboard snapshot: all 7 days fit on a phone */
+      .snap-grid { grid-template-columns:62px repeat(7, minmax(0, 1fr)) !important; min-width:0 !important; }
+      .snap-scroll { overflow:hidden; }
+      .snap-unit { padding:6px 6px; } .snap-unit b { font-size:12px; } .snap-unit small { display:none; }
+      .snap-h small { font-size:8px; letter-spacing:.03em; } .snap-h b { font-size:11px; }
+      .snap-h.today small .snap-today-lbl { display:none; }
+      .snap-cell { padding:4px 2px; min-height:46px; }
+      .snap-free { font-size:0; } .snap-free::after { content:'·'; font-size:16px; color:var(--outline-variant, #c0c9c1); }
+      .snap-out { font-size:9.5px; padding:5px 2px; border-radius:7px; }
+      .snap-bar { margin:5px 2px; padding:6px 6px; border-radius:8px; }
+      .snap-bar span { font-size:11px; } .snap-bar small { display:none; }
+      .snap-f b { font-size:11px; }
+      .snap-bar .nm-full, .snap-out .nm-full { display:none; } .snap-bar .nm-first, .snap-out .nm-first { display:inline; }
+      .dash-snap { padding:14px; } .dash-snap-side { gap:10px; }
+
       .sidebar, .nav-overlay, .topbar-menu { display:none !important; }
       .topbar { padding-left:calc(18px + env(safe-area-inset-left)); }
       .main { padding-bottom:calc(36px + env(safe-area-inset-bottom)); }
@@ -2333,8 +2399,8 @@
                 <option value="No-show">No-show</option>
                 <option value="Cancelled">Cancelled</option>
               </select>
-              <input type="date" id="allres-date-from" onchange="filterAllRes()" title="Arrival from" />
-              <input type="date" id="allres-date-to"   onchange="filterAllRes()" title="Arrival to" />
+              <label class="allres-date"><span>Arrival from</span><input type="date" id="allres-date-from" onchange="filterAllRes()" title="Arrival from" /></label>
+              <label class="allres-date"><span>Arrival to</span><input type="date" id="allres-date-to"   onchange="filterAllRes()" title="Arrival to" /></label>
               <button class="btn-ghost" onclick="clearAllResFilters()" style="padding:8px 14px;font-size:11px">
                 <span class="mso" style="font-size:15px">filter_alt_off</span>Clear
               </button>
@@ -2413,6 +2479,7 @@
 
         <!-- Stat tiles -->
         <div class="av-tiles" id="av-tiles"></div>
+        <div class="av-mini" id="av-mini"></div>
 
         <!-- Timeline -->
         <section class="av-card">
@@ -2987,7 +3054,7 @@ async function loadDashboard() {
   document.getElementById('kpi-total-sub').textContent    = cancelled ? `${plural(cancelled, 'cancellation')} this month` : 'Bookings staying this month';
   document.getElementById('kpi-nights').textContent       = String(nights).padStart(2, '0');
   document.getElementById('kpi-nights-sub').textContent   = `Occupancy ${occ}%`;
-  document.getElementById('kpi-revenue').textContent      = revenue.toLocaleString('id-ID');
+  document.getElementById('kpi-revenue').textContent      = Math.round(revenue).toLocaleString('id-ID');
   document.getElementById('kpi-revenue-sub').textContent  = `ADR IDR ${adr.toLocaleString('id-ID')}`;
 
   const active = all.filter(r => r.status !== 'Cancelled');
@@ -3060,10 +3127,10 @@ function renderDashSnapshot(all, rooms, T0) {
   const stays = all.filter(r => countsAsStay(r) && r.arrival_date < end && r.departure_date > T0);
   const outs = all.filter(r => countsAsStay(r) && r.departure_date >= T0 && r.departure_date < end);
   const occ = days.map(() => 0);
-  const first = r => escHtml(String(r.guest_name || 'Guest'));
+  const first = r => { const n = String(r.guest_name || 'Guest'); return `<span class="nm-full">${escHtml(n)}</span><span class="nm-first">${escHtml(n.split(' ')[0])}</span>`; };
   const head = `<div class="snap-cell snap-unit snap-h"><small>Unit</small></div>` + days.map((d, i) => {
     const dt = dLbl(d);
-    return `<div class="snap-cell snap-h${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}"><small>${i === 0 ? 'Today · ' : ''}${dt.toLocaleDateString('en-US', { weekday: 'short' })}</small><b>${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b></div>`;
+    return `<div class="snap-cell snap-h${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}"><small>${i === 0 ? '<span class="snap-today-lbl">Today · </span>' : ''}${dt.toLocaleDateString('en-US', { weekday: 'short' })}</small><b>${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b></div>`;
   }).join('');
   const rows = rooms.map((rm, ri) => {
     const row = ri + 2;
@@ -3074,14 +3141,14 @@ function renderDashSnapshot(all, rooms, T0) {
       for (let i = s; i < e; i++) { taken[i] = true; occ[i]++; }
       const arriving = r.arrival_date >= T0;
       const n = r.room_night || nightsBetween(r.arrival_date, r.departure_date);
-      return `<div class="snap-bar ${arriving ? 'arr' : 'occ'}" style="grid-row:${row};grid-column:${s + 2} / ${e + 2}" onclick="openReservation('${r.id}','dashboard')" title="${first(r)} · ${fmtShort(r.arrival_date)} – ${fmtShort(r.departure_date)}">
-          <span>${arriving ? 'In · ' : ''}${first(r)}</span><small>${escHtml(r.channel || '')} · ${n} night${n === 1 ? '' : 's'}</small></div>`;
+      return `<div class="snap-bar ${arriving ? 'arr' : 'occ'}" style="grid-row:${row};grid-column:${s + 2} / ${e + 2}" onclick="openReservation('${r.id}','dashboard')" title="${escHtml(r.guest_name || '')} · ${fmtShort(r.arrival_date)} – ${fmtShort(r.departure_date)}">
+          <span>${arriving ? '<span class="nm-full">In · </span>' : ''}${first(r)}</span><small>${escHtml(r.channel || '')} · ${n} night${n === 1 ? '' : 's'}</small></div>`;
     }).join('');
     const cells = days.map((d, i) => {
       if (taken[i]) return `<div class="snap-cell${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}" style="grid-row:${row};grid-column:${i + 2}"></div>`;
       const o = outs.find(r => r.room_name === rm.name && r.departure_date === d);
       return `<div class="snap-cell${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}" style="grid-row:${row};grid-column:${i + 2}">${o
-        ? `<span class="snap-out" onclick="openReservation('${o.id}','dashboard')">Out · ${first(o)}</span>` : '<span class="snap-free">Open</span>'}</div>`;
+        ? `<span class="snap-out" onclick="openReservation('${o.id}','dashboard')"><span class="nm-full">Out · </span><span class="nm-first">Out </span>${first(o)}</span>` : '<span class="snap-free">Open</span>'}</div>`;
     }).join('');
     const desc = String(rm.description || '').split(/\n|\.|,/)[0].trim();
     return `<div class="snap-cell snap-unit" style="grid-row:${row};grid-column:1"><b>${escHtml(rm.name)}</b>${desc ? `<small>${escHtml(desc)}</small>` : ''}</div>${cells}${bars}`;
@@ -3576,7 +3643,8 @@ function renderAllRes() {
         <td class="c-status"><div class="chip-stack">${statusChip(r.status)}${payDisplayChip(r)}${extrasChip(r)}</div></td>
         <td class="allres-money c-adr" data-label="ADR">${idr(nightlyOf(r))}</td>
         <td class="allres-nights c-nights" data-label="Nights">${r.room_night || 0}</td>
-        <td class="allres-money c-rev" data-label="Revenue">IDR ${Number(r.room_revenue || 0).toLocaleString('id-ID')}</td>
+        <td class="allres-money c-rev" data-label="Revenue">IDR ${Math.round(Number(r.room_revenue || 0)).toLocaleString('id-ID')}</td>
+        <td class="c-mob">${fmtShort(r.arrival_date)} – ${fmtShort(r.departure_date)} · ${r.room_night || 0} night${(r.room_night || 0) === 1 ? '' : 's'} · ${escHtml(r.room_name || '—')}</td>
         <td class="c-view"><button class="view-btn" onclick="event.stopPropagation(); openReservation('${r.id}', 'all-reservations')"><span class="mso">visibility</span>View</button></td>
       </tr>`;
     }).join('');
@@ -3827,6 +3895,9 @@ function renderAvailability() {
     tile(`${wholeMonth ? mon : 'Period'} Occupancy`, `${occ}% Occupied`, `Total ${nights} RN${nights === 1 ? '' : 's'}`, 'group', '#E1EEF8', '#1E4B72') +
     tile('Upcoming Arrivals', `${upcoming.length} Arrival${upcoming.length === 1 ? '' : 's'}`, upcoming.length ? `Next: ${fmtDateLong(upcoming[0].arrival_date)}` : 'None scheduled', 'flight_land', '#FAEFE7', '#733D14') +
     tile(`${wholeMonth ? 'Monthly' : 'Period'} Revenue`, compact(revenue), `ADR ${idr(nights ? Math.round(revenue / nights) : 0)}`, 'payments', '', '', true);
+  // Phone: the same numbers on one line, so the timeline is visible straight away
+  document.getElementById('av-mini').innerHTML =
+    `<span><b>${vacant}</b> vacant tonight</span><span><b>${occ}%</b> occupied</span><span><b>${upcoming.length}</b> arrival${upcoming.length === 1 ? '' : 's'}</span><span><b>${compact(revenue)}</b></span>`;
 
   // Timeline title
   document.getElementById('av-tl-title').textContent = wholeMonth
@@ -4305,7 +4376,7 @@ const payLabel = v => PAY_LABEL[v] || v || 'Unpaid';
 // Unpaid · Partially Paid · Paid (paid, no security deposit held) · Deposit (paid + security deposit held)
 function payDisplay(r) {
   const st = payStatusOf(r);
-  if (st === 'Paid') return Number(r.security_deposit) > 0 ? 'Deposit' : 'Paid';
+  if (st === 'Paid') return 'Paid';   // a held security deposit has its own "Deposit held" label
   return st === 'Deposit' ? 'Partially Paid' : 'Unpaid';
 }
 function payDisplayChip(r) {
@@ -4605,6 +4676,8 @@ function renderReservationDetail() {
 
   setTimeout(() => loadDocs(r.id), 0);
   root.innerHTML = header + `
+    <div class="rd-jump">${[['rd-misc', 'payments', 'Payment'], ['rd-docs', 'folder', 'Documents'], ['.rd-notes', 'sticky_note_2', 'Notes'], ['rd-history', 'history', 'History']]
+      .map(([id, ic, l]) => `<button onclick="document.querySelector('${id.startsWith('.') ? id : '#' + id}')?.scrollIntoView({behavior:'smooth',block:'start'})"><span class="mso">${ic}</span>${l}</button>`).join('')}</div>
     <div class="rd-hero">${stayCard}${statusCard}</div>
     <div class="rd-grid">
       <div class="rd-col">
@@ -4792,9 +4865,11 @@ async function buildTodos() {
   if (isAdmin) {
     const set = Object.fromEntries((setQ.data || []).map(x => [x.key, x.value || {}]));
     const last = set.backup?.database?.at;
-    if (!last || (Date.now() - Date.parse(last)) > 30 * 86400000)
-      add({ key: `backup:${T.slice(0, 7)}`, group: 'info', icon: 'backup', title: 'Monthly database backup due',
-            lines: [last ? `Last database backup: ${fmtDateTime(last)}.` : 'No database backup yet.'],
+    const ageDays = last ? Math.floor((Date.now() - Date.parse(last)) / 86400000) : null;
+    const weekStart = isoPlus(T, -((new Date(T + 'T00:00:00').getDay() + 6) % 7));   // dismiss lasts until next Monday
+    if (ageDays === null || ageDays >= 7)
+      add({ key: `backup:${weekStart}`, group: 'info', icon: 'backup', title: ageDays === null ? 'No database backup yet' : `Database backup is ${ageDays} days old`,
+            lines: [last ? `Last database backup: ${fmtDateTime(last)}. A weekly backup keeps your data safe.` : 'Run a database backup to keep your data safe.'],
             actions: [{ label: 'Go to Backup', icon: 'settings', primary: true, fn: "todoSettings('backup-section')" }] });
     if (gStatus && gStatus.configured && !gStatus.connected)
       add({ key: 'google:disconnected', group: 'urgent', icon: 'link_off', title: 'Google account disconnected',
@@ -6270,7 +6345,7 @@ function fxRender(which) {
       ${fxListHTML(which, 'p', st.pays, 'payment', 'No payments yet')}
     </div>
     <div class="fx-block">
-      <div class="fx-head"><span class="mso">receipt_long</span><div><b>Additional Charges</b><small>Electricity (kWh in the notes) or Misc = guest owes more · Rebate = guest owes less · Refund = money handed back to the guest.</small></div></div>
+      <div class="fx-head"><span class="mso">receipt_long</span><div><b>Additional Charges</b><small>Electricity (kWh in the notes) or Misc = guest owes more · Rebate = guest owes less · Refund = bill money transferred back to the guest (deposits are refunded under Guest Payments).</small></div></div>
       ${locked ? '' : fxAddHTML(which, 'c')}
       ${fxListHTML(which, 'c', st.charges, 'entry', 'No additional charges')}
     </div>
@@ -6286,7 +6361,11 @@ function fxListHTML(which, type, list, noun, empty) {
   const key = which + type, open = !!_fxOpen[key];
   const total = fxSum(list, x => x.kind !== 'Deposit');
   return `<button type="button" class="fx-toggle${open ? ' open' : ''}" onclick="fxToggleList('${which}','${type}')" aria-expanded="${open}">
-      <span>${open ? 'Hide' : 'Show'} ${list.length} ${list.length === 1 ? noun : (noun === 'entry' ? 'entries' : noun + 's')} ${type === 'p' ? ' · total ' + idr(total) : ''}</span><span class="mso">expand_more</span></button>
+      <span>${(() => {
+        if (type !== 'p') return `${open ? 'Hide' : 'Show'} ${list.length} ${list.length === 1 ? noun : (noun === 'entry' ? 'entries' : noun + 's')}`;
+        const bill = list.filter(x => x.kind !== 'Deposit').length, dep = list.length - bill;
+        return `${open ? 'Hide' : 'Show'} ${bill} payment${bill === 1 ? '' : 's'} · total ${idr(total)}${dep ? ` · ${dep} deposit entr${dep === 1 ? 'y' : 'ies'}` : ''}`;
+      })()}</span><span class="mso">expand_more</span></button>
     ${open ? `<div class="fx-list">${fxSorted(list, type).map(x => fxRowHTML(which, x, type)).join('')}</div>` : ''}`;
 }
 // Latest first: by date, then by when it was entered (entries not saved yet go on top)
