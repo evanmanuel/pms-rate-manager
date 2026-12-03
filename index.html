@@ -928,6 +928,47 @@
     .kpi-card-dark  .kpi-sub .mso { font-size:14px; }
 
     /* Dashboard period filter */
+    .dash-month { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:-12px 0 24px; }
+    .dash-month-chip { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:20px; background:var(--surface-container-lowest); border:1px solid var(--surface-container-high); font-family:'Manrope',sans-serif; font-size:13px; font-weight:700; color:var(--on-surface); }
+    .dash-month-chip .mso { font-size:17px; color:var(--secondary); }
+    .dash-today { font-size:12px; color:var(--secondary); }
+    .dash-snap { background:var(--surface-container-lowest); border:1px solid var(--surface-container-high); border-radius:20px; padding:22px; margin:6px 0 32px; box-shadow:var(--shadow-sm); }
+    .dash-snap-head { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:16px; }
+    .dash-snap-title { display:flex; align-items:center; gap:10px; }
+    .dash-snap-title h3 { font-family:'Manrope',sans-serif; font-size:19px; font-weight:800; color:var(--on-surface); }
+    .dash-snap-pill { padding:2px 10px; border-radius:20px; background:#CDFBE1; color:#053322; font-size:11px; font-weight:700; }
+    .dash-snap-head p { margin-top:4px; font-size:12px; color:var(--secondary); }
+    .dash-snap-side { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .snap-leg { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--secondary); }
+    .snap-leg i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+    .snap-leg i.occ { background:var(--primary); } .snap-leg i.arr { background:#CDFBE1; border:1px solid var(--primary); } .snap-leg i.open { background:var(--surface-container); border:1px solid var(--surface-container-high); }
+    .snap-open { display:inline-flex; align-items:center; gap:4px; font-family:'Manrope',sans-serif; font-size:12px; font-weight:800; color:var(--primary); cursor:pointer; }
+    .snap-open .mso { font-size:17px; } .snap-open:hover { text-decoration:underline; }
+    .snap-scroll { overflow-x:auto; border:1px solid var(--surface-container-high); border-radius:14px; }
+    .snap-grid { display:grid; grid-template-columns:150px repeat(7, minmax(84px, 1fr)); min-width:740px; }
+    .snap-cell { min-height:54px; padding:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-right:1px solid var(--surface-container-high); border-bottom:1px solid var(--surface-container-high); }
+    .snap-cell.last { border-right:none; }
+    .snap-cell.today { background:var(--surface-container-low); }
+    .snap-h { min-height:48px; background:var(--surface-container-low); }
+    .snap-h small { font-family:'Manrope',sans-serif; font-size:10px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--secondary); }
+    .snap-h b { font-family:'Manrope',sans-serif; font-size:14px; font-weight:800; color:var(--on-surface); }
+    .snap-h.today { background:#CDFBE1; } .snap-h.today small, .snap-h.today b { color:#053322; }
+    .snap-unit { align-items:flex-start; padding:8px 14px; position:sticky; left:0; z-index:2; background:var(--surface-container-lowest); }
+    .snap-unit b { font-family:'Manrope',sans-serif; font-size:14px; font-weight:800; color:var(--on-surface); }
+    .snap-unit small { font-size:11px; color:var(--secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:120px; }
+    .snap-h.snap-unit, .snap-f.snap-unit { background:var(--surface-container-low); }
+    .snap-free { font-size:12px; color:var(--secondary); }
+    .snap-out { width:100%; text-align:center; padding:6px 4px; border-radius:10px; background:#D5E7DA; color:#16261E; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .snap-bar { position:relative; margin:6px 5px; align-self:center; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 12px; border-radius:10px; cursor:pointer; min-width:0; z-index:1; }
+    .snap-bar span { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+    .snap-bar small { font-size:11px; font-weight:600; white-space:nowrap; flex-shrink:0; }
+    .snap-bar.occ { background:var(--primary); color:#fff; } .snap-bar.occ small { color:#BFEDD3; }
+    .snap-bar.arr { background:#CDFBE1; color:#053322; box-shadow:inset 0 0 0 1px var(--primary); }
+    .snap-bar:hover { filter:brightness(1.06); }
+    .snap-f { min-height:40px; background:var(--surface-container-low); border-bottom:none; }
+    .snap-f b { font-family:'Manrope',sans-serif; font-size:13px; font-weight:800; color:var(--on-surface); }
+    .snap-f.today { background:#CDFBE1; } .snap-f.today b { color:#053322; }
+    @media (max-width:560px) { .snap-bar small { display:none; } .dash-snap { padding:16px; } .snap-grid { grid-template-columns:110px repeat(7, minmax(76px, 1fr)); } }
     .dash-period { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:var(--surface-container-lowest); box-shadow:var(--shadow-sm); border-radius:14px; padding:12px 16px; margin:-12px 0 28px; }
     .dash-period-label { font-family:'Manrope',sans-serif; font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--secondary); margin-right:4px; }
     .dash-period input[type=date] { background:var(--surface-container-low); border:none; border-radius:8px; padding:9px 10px; font-family:'Inter',sans-serif; font-size:13px; color:var(--on-surface); outline:none; }
@@ -2033,17 +2074,10 @@
           </button>
         </div>
 
-        <!-- Period filter -->
-        <div class="dash-period">
-          <span class="dash-period-label">Period</span>
-          <input type="date" id="dash-from" onchange="onDashPeriodChange()" aria-label="From date" />
-          <span class="to">to</span>
-          <input type="date" id="dash-to" onchange="onDashPeriodChange()" aria-label="To date" />
-          <div class="dash-period-nav">
-            <button onclick="shiftDashMonth(-1)" title="Previous month"><span class="mso">chevron_left</span></button>
-            <button onclick="setDashThisMonth()">This month</button>
-            <button onclick="shiftDashMonth(1)" title="Next month"><span class="mso">chevron_right</span></button>
-          </div>
+        <!-- This month (no filter: the dashboard always shows the current month) -->
+        <div class="dash-month">
+          <span class="dash-month-chip"><span class="mso">calendar_today</span><span id="dash-month-label">This month</span></span>
+          <span class="dash-today" id="dash-today"></span>
         </div>
 
         <!-- KPI Bento -->
@@ -2076,6 +2110,23 @@
             </div>
           </div>
         </div>
+
+        <!-- Calendar snapshot: today + 6 days -->
+        <section class="dash-snap">
+          <div class="dash-snap-head">
+            <div>
+              <div class="dash-snap-title"><h3>Calendar Snapshot</h3><span class="dash-snap-pill">Next 7 days</span></div>
+              <p id="dash-snap-range"></p>
+            </div>
+            <div class="dash-snap-side">
+              <span class="snap-leg"><i class="occ"></i>Occupied</span>
+              <span class="snap-leg"><i class="arr"></i>Arrival</span>
+              <span class="snap-leg"><i class="open"></i>Open</span>
+              <a class="snap-open" onclick="showPage('calendar', navBtn('calendar'))">Open Calendar<span class="mso">arrow_forward</span></a>
+            </div>
+          </div>
+          <div class="snap-scroll"><div class="snap-grid" id="dash-snap"><div class="empty-state">Loading…</div></div></div>
+        </section>
 
         <!-- Upcoming Arrivals -->
         <div class="dash-section-header">
@@ -2753,41 +2804,25 @@ async function deleteUser(userId, email) {
 /* ══════════════════════════════════════════════════════════
    DASHBOARD
 ══════════════════════════════════════════════════════════ */
-/* ── Dashboard period (default: this month) ─────────────── */
+/* ── Dashboard: always the current month (Bali time) ───────── */
 let _dashFrom = null, _dashTo = null;
 const _pad2 = n => String(n).padStart(2, '0');
 function localISO(d) { return `${d.getFullYear()}-${_pad2(d.getMonth() + 1)}-${_pad2(d.getDate())}`; }
 function dayNum(iso) { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; }
 function monthRange(y, m) { return [localISO(new Date(y, m, 1)), localISO(new Date(y, m + 1, 0))]; }
-function setDashThisMonth() {
-  const t = new Date();
-  [_dashFrom, _dashTo] = monthRange(t.getFullYear(), t.getMonth());
-  loadDashboard();
-}
-function shiftDashMonth(step) {
-  const base = _dashFrom ? new Date(_dashFrom + 'T00:00:00') : new Date();
-  [_dashFrom, _dashTo] = monthRange(base.getFullYear(), base.getMonth() + step);
-  loadDashboard();
-}
-function onDashPeriodChange() {
-  const f = document.getElementById('dash-from').value;
-  const t = document.getElementById('dash-to').value;
-  if (!f || !t) return;
-  if (t < f) { showToast('"To" date must be on or after "From" date'); return; }
-  _dashFrom = f; _dashTo = t;
-  loadDashboard();
-}
 
 async function loadDashboard() {
-  if (!_dashFrom || !_dashTo) { const t = new Date(); [_dashFrom, _dashTo] = monthRange(t.getFullYear(), t.getMonth()); }
-  document.getElementById('dash-from').value = _dashFrom;
-  document.getElementById('dash-to').value   = _dashTo;
+  const T0 = baliToday();
+  { const [y, m] = T0.split('-').map(Number); [_dashFrom, _dashTo] = monthRange(y, m - 1); }
+  document.getElementById('dash-month-label').textContent = new Date(T0 + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  document.getElementById('dash-today').textContent = 'Today · ' + new Date(T0 + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
   const [{ data: all }, { data: rooms }] = await Promise.all([
     db.from('reservations').select('*').order('arrival_date', { ascending: true }),
-    db.from('rooms').select('name'),
+    db.from('rooms').select('name, description').order('created_at'),
   ]);
   if (!all) return;
+  renderDashSnapshot(all, rooms || [], T0);
 
   // Stay-night counting: a night belongs to the period if its date is between From and To.
   const pFrom = dayNum(_dashFrom), pEnd = dayNum(_dashTo) + 1;   // end is exclusive
@@ -2811,7 +2846,7 @@ async function loadDashboard() {
 
   document.getElementById('kpi-total').textContent        = String(staying.length).padStart(2, '0');
   document.getElementById('kpi-active-badge').textContent = arrivals ? plural(arrivals, 'arrival') : '';
-  document.getElementById('kpi-total-sub').textContent    = cancelled ? `${plural(cancelled, 'cancellation')} in this period` : 'Bookings staying in this period';
+  document.getElementById('kpi-total-sub').textContent    = cancelled ? `${plural(cancelled, 'cancellation')} this month` : 'Bookings staying this month';
   document.getElementById('kpi-nights').textContent       = String(nights).padStart(2, '0');
   document.getElementById('kpi-nights-sub').textContent   = `Occupancy ${occ}%`;
   document.getElementById('kpi-revenue').textContent      = revenue.toLocaleString('id-ID');
@@ -2820,7 +2855,7 @@ async function loadDashboard() {
   const active = all.filter(r => r.status !== 'Cancelled');
 
   // Upcoming arrivals: future or today, not cancelled, soonest first, max 4
-  const today = localISO(new Date());
+  const today = T0;
   const upcoming = active
     .filter(r => r.arrival_date >= today)
     .sort((a, b) => a.arrival_date.localeCompare(b.arrival_date))
@@ -2844,7 +2879,7 @@ async function loadDashboard() {
     const initials = r.guest_name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
     const rateFormatted = Math.round(nightlyOf(r)).toLocaleString('id-ID');
     return `
-      <div class="arrival-row" onclick="showPage('reservations', document.querySelectorAll('.nav-item')[1]); openReservation('${r.id}', 'res-summary')">
+      <div class="arrival-row" onclick="openReservation('${r.id}', 'dashboard')">
         <div class="arrival-conf">
           <div class="lbl">Confirmation</div>
           <div class="val">${r.confirmation_number || '—'}</div>
@@ -2874,6 +2909,49 @@ async function loadDashboard() {
         <div class="arrival-chevron"><span class="mso" style="font-size:16px">chevron_right</span></div>
       </div>`;
   }).join('');
+}
+
+// 7-day snapshot: one row per room, bars for stays, an "Out" chip on departure days, daily occupancy
+function renderDashSnapshot(all, rooms, T0) {
+  const days = [...Array(7)].map((_, i) => isoPlus(T0, i));
+  const end = isoPlus(T0, 7);
+  const dLbl = d => new Date(d + 'T00:00:00');
+  document.getElementById('dash-snap-range').textContent = `Starting today · ${dLbl(T0).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} – ${dLbl(days[6]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
+  const el = document.getElementById('dash-snap');
+  if (!rooms.length) { el.innerHTML = '<div class="empty-state">Add rooms in Settings to see the calendar.</div>'; return; }
+  const stays = all.filter(r => countsAsStay(r) && r.arrival_date < end && r.departure_date > T0);
+  const outs = all.filter(r => countsAsStay(r) && r.departure_date >= T0 && r.departure_date < end);
+  const occ = days.map(() => 0);
+  const first = r => escHtml(String(r.guest_name || 'Guest'));
+  const head = `<div class="snap-cell snap-unit snap-h"><small>Unit</small></div>` + days.map((d, i) => {
+    const dt = dLbl(d);
+    return `<div class="snap-cell snap-h${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}"><small>${i === 0 ? 'Today · ' : ''}${dt.toLocaleDateString('en-US', { weekday: 'short' })}</small><b>${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b></div>`;
+  }).join('');
+  const rows = rooms.map((rm, ri) => {
+    const row = ri + 2;
+    const mine = stays.filter(r => r.room_name === rm.name).sort((a, b) => a.arrival_date.localeCompare(b.arrival_date));
+    const taken = days.map(() => false);
+    const bars = mine.map(r => {
+      const s = Math.max(0, dayNum(r.arrival_date) - dayNum(T0)), e = Math.min(7, dayNum(r.departure_date) - dayNum(T0));
+      for (let i = s; i < e; i++) { taken[i] = true; occ[i]++; }
+      const arriving = r.arrival_date >= T0;
+      const n = r.room_night || nightsBetween(r.arrival_date, r.departure_date);
+      return `<div class="snap-bar ${arriving ? 'arr' : 'occ'}" style="grid-row:${row};grid-column:${s + 2} / ${e + 2}" onclick="openReservation('${r.id}','dashboard')" title="${first(r)} · ${fmtShort(r.arrival_date)} – ${fmtShort(r.departure_date)}">
+          <span>${arriving ? 'In · ' : ''}${first(r)}</span><small>${escHtml(r.channel || '')} · ${n} night${n === 1 ? '' : 's'}</small></div>`;
+    }).join('');
+    const cells = days.map((d, i) => {
+      if (taken[i]) return `<div class="snap-cell${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}" style="grid-row:${row};grid-column:${i + 2}"></div>`;
+      const o = outs.find(r => r.room_name === rm.name && r.departure_date === d);
+      return `<div class="snap-cell${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}" style="grid-row:${row};grid-column:${i + 2}">${o
+        ? `<span class="snap-out" onclick="openReservation('${o.id}','dashboard')">Out · ${first(o)}</span>` : '<span class="snap-free">Open</span>'}</div>`;
+    }).join('');
+    const desc = String(rm.description || '').split(/\n|\.|,/)[0].trim();
+    return `<div class="snap-cell snap-unit" style="grid-row:${row};grid-column:1"><b>${escHtml(rm.name)}</b>${desc ? `<small>${escHtml(desc)}</small>` : ''}</div>${cells}${bars}`;
+  }).join('');
+  const fr = rooms.length + 2;
+  const foot = `<div class="snap-cell snap-unit snap-f" style="grid-row:${fr};grid-column:1"><small>Occupancy</small></div>` + occ.map((n, i) =>
+    `<div class="snap-cell snap-f${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}" style="grid-row:${fr};grid-column:${i + 2}"><b>${Math.round(n / rooms.length * 100)}%</b></div>`).join('');
+  el.innerHTML = head + rows + foot;
 }
 
 function fmtDateLong(d) {
@@ -4141,6 +4219,7 @@ async function openReservation(id, backTo) {
   _fxOpen.rdp = _fxOpen.rdc = false;   // lists start folded on every booking
   if (backTo === 'availability') enterReservationsPage('calendar');
   if (backTo === 'todo') enterReservationsPage('todo');
+  if (backTo === 'dashboard') enterReservationsPage('dashboard');
   if (backTo === 'report') enterReservationsPage(_rp.section === 'fin' ? 'finance' : 'report');
   _rdMode = 'view';
   showScreen('res-detail');
@@ -4174,6 +4253,7 @@ async function loadReservationDetail(id) {
 function rdGoBack() {
   if (_rdBack === 'availability') return showPage('calendar', navBtn('calendar'));
   if (_rdBack === 'todo') return showPage('todo', navBtn('todo'));
+  if (_rdBack === 'dashboard') return showPage('dashboard', navBtn('dashboard'));
   if (_rdBack === 'report') { const pg = _rp.section === 'fin' ? 'finance' : 'report'; return showPage(pg, navBtn(pg)); }
   showScreen(_rdBack || 'all-reservations');
 }
