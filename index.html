@@ -839,6 +839,7 @@
     /* TOAST */
     .toast { position:fixed; bottom:28px; right:28px; background:var(--on-surface); color:#fff; padding:12px 20px; border-radius:10px; font-size:13px; font-family:'Inter',sans-serif; opacity:0; transform:translateY(8px); transition:opacity 0.25s,transform 0.25s; z-index:999; box-shadow:0 8px 24px rgba(13,28,47,0.18); }
     .toast.show { opacity:1; transform:translateY(0); }
+    .toast:not(.show) { pointer-events:none; }   /* a hidden toast must not block taps */
     .empty-state { text-align:center; padding:48px; color:var(--on-surface-variant); font-size:13px; }
 
     /* ── DASHBOARD ─────────────────────────────────────────── */
@@ -1674,6 +1675,7 @@
     .topbar-menu { display:none; width:40px; height:40px; border:none; background:none; border-radius:10px; align-items:center; justify-content:center; color:var(--primary); cursor:pointer; margin-left:-6px; }
     .topbar-menu .mso { font-size:24px; }
     .topbar-menu:active { background:var(--surface-container-high); }
+    .mdock { display:none; }
     .nav-overlay { display:none; }
 
     @media (max-width: 768px) {
@@ -1859,7 +1861,44 @@
       .kpi-card:hover .kpi-bg-orb { transform:none; }
       .btn-primary:hover, .dash-new-btn:hover, .rd-status-btn:hover { transform:none; }
     }
-  </style>
+  
+    /* ── Phone (≤600px): bottom menu bar replaces the slide-out menu ── */
+    @media (max-width: 600px) {
+      .sidebar, .nav-overlay, .topbar-menu { display:none !important; }
+      .topbar { padding-left:calc(18px + env(safe-area-inset-left)); }
+      .main { padding-bottom:calc(36px + env(safe-area-inset-bottom)); }
+      .toast { bottom:calc(56px + env(safe-area-inset-bottom)); }
+      .mdock { display:block; position:fixed; left:0; right:0; bottom:0; z-index:300; pointer-events:none; }
+      .mdock-handle { pointer-events:auto; position:absolute; left:50%; bottom:calc(10px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+        width:120px; height:30px; border:none; background:none; display:flex; align-items:flex-end; justify-content:center; padding:0 0 6px; cursor:pointer; touch-action:none; transition:opacity .2s; }
+      .mdock-handle span { width:46px; height:5px; border-radius:3px; background:var(--primary); opacity:.55; box-shadow:0 0 0 3px rgba(255,255,255,.7); }
+      .mdock.open .mdock-handle { opacity:0; pointer-events:none; }
+      .mdock-bar { pointer-events:auto; position:absolute; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); width:calc(100% - 32px); max-width:380px;
+        transform:translate(-50%, calc(100% + 40px)); transition:transform .28s cubic-bezier(.2,0,0,1);
+        background:#053B24; border:1px solid #002413; border-radius:24px; box-shadow:0 12px 32px rgba(0,36,19,.35); padding:8px 4px 6px; }
+      .mdock.open .mdock-bar { transform:translate(-50%, 0); }
+      .mdock-track { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+      .mdock-track::-webkit-scrollbar { display:none; }
+      .mdock-page { min-width:100%; scroll-snap-align:start; display:grid; gap:4px; padding:0 4px; }
+      .md-item { position:relative; border:none; background:none; color:#BAEFCD; height:50px; border-radius:14px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+      .md-item .mso { font-size:24px; }
+      .md-item.active { background:#D8F5E3; color:#053B24; }
+      .md-item:active { background:#002413; } .md-item.active:active { background:#D8F5E3; }
+      .md-badge { position:absolute; top:6px; right:calc(50% - 22px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#DC2626; color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+      .md-badge[hidden] { display:none; }
+      .mdock-dots { display:flex; justify-content:center; gap:6px; padding:6px 0 2px; }
+      .mdock-dots button { width:6px; height:6px; border-radius:3px; border:none; padding:0; background:#506356; transition:width .15s, background .15s; }
+      .mdock-dots button.on { width:16px; background:#BAEFCD; }
+      .mdock-dots:empty { display:none; }
+      .mdock-account { margin:6px 6px 4px; padding:12px; border-radius:16px; background:#fff; color:var(--on-surface); }
+      .mdock-acc-who { display:flex; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--surface-container-high); }
+      .mdock-acc-who > .mso { width:34px; height:34px; border-radius:50%; background:#053B24; color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+      .mdock-acc-who b { display:block; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
+      .mdock-acc-who small { font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--secondary); }
+      .mdock-account > button { margin-top:8px; width:100%; display:flex; align-items:center; gap:8px; padding:10px; border:none; border-radius:10px; background:var(--surface-container-low); color:var(--on-surface); font-family:'Manrope',sans-serif; font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; cursor:pointer; }
+      .mdock-account > button .mso { font-size:18px; }
+    }
+</style>
 </head>
 <body>
 
@@ -1984,6 +2023,19 @@
     <span class="topbar-title" id="topbar-title">Reservations</span>
   </div>
   <div class="nav-overlay" onclick="toggleNav(false)"></div>
+
+  <!-- PHONE: bottom menu bar — swipe up on the handle to show, hides 2 s after the last touch -->
+  <div class="mdock" id="mdock">
+    <button class="mdock-handle" id="mdock-handle" aria-label="Show menu"><span></span></button>
+    <nav class="mdock-bar" id="mdock-bar" aria-label="Main menu">
+      <div class="mdock-track" id="mdock-track"></div>
+      <div class="mdock-dots" id="mdock-dots"></div>
+      <div class="mdock-account" id="mdock-account" hidden>
+        <div class="mdock-acc-who"><span class="mso">person</span><div><b id="mdock-acc-email">—</b><small id="mdock-acc-role">Staff</small></div></div>
+        <button onclick="mdockHide(true); doLogout()"><span class="mso">logout</span>Log out</button>
+      </div>
+    </nav>
+  </div>
 
   <!-- MAIN -->
   <main class="main">
@@ -2585,6 +2637,7 @@ function enterApp() {
   if (isMaster) navAdmin.classList.remove('hidden-nav');
   else navAdmin.classList.add('hidden-nav');
   document.getElementById('nav-settings').classList.toggle('hidden-nav', !isMaster);
+  buildMobileDock();
 
   // Default to dashboard
   showPage('dashboard', document.querySelector('.nav-item.active'));
@@ -2611,6 +2664,89 @@ function enterApp() {
 /* ══════════════════════════════════════════════════════════
    NAVIGATION
 ══════════════════════════════════════════════════════════ */
+/* ── Phone bottom menu bar ─────────────────────────────────────────────
+   Built from the same sidebar items each user can see (Settings / Admin only for the administrator),
+   plus Account (log out). Opens from the handle (tap or swipe up); hides 2 s after the last touch. */
+let _mdTimer = null;
+function mdockItems() {
+  const items = [...document.querySelectorAll('.sidebar-nav .nav-item')].filter(b => !b.classList.contains('hidden-nav')).map(b => {
+    const page = (b.getAttribute('onclick').match(/showPage\('([^']+)'/) || [])[1];
+    return { page, icon: b.querySelector('.mso').textContent, label: b.querySelector('.label').textContent };
+  });
+  items.push({ page: '__account', icon: 'person', label: 'Account' });
+  return items;
+}
+function buildMobileDock() {
+  const items = mdockItems();
+  const per = items.length > 8 ? 5 : 4;
+  const pages = [];
+  for (let i = 0; i < items.length; i += per) pages.push(items.slice(i, i + per));
+  document.getElementById('mdock-track').innerHTML = pages.map(pg => `<div class="mdock-page" style="grid-template-columns:repeat(${per},1fr)">${pg.map(it =>
+    `<button class="md-item" data-page="${it.page}" aria-label="${escHtml(it.label)}" onclick="mdockGo('${it.page}')"><span class="mso">${it.icon}</span>${it.page === 'todo' ? '<span class="md-badge" id="md-todo-badge" hidden></span>' : ''}</button>`).join('')}</div>`).join('');
+  document.getElementById('mdock-dots').innerHTML = pages.length > 1 ? pages.map((_, i) => `<button aria-label="Menu page ${i + 1}" onclick="mdockPage(${i})"${i ? '' : ' class="on"'}></button>`).join('') : '';
+  document.getElementById('mdock-acc-email').textContent = currentUser?.email || '—';
+  document.getElementById('mdock-acc-role').textContent = currentUser?.email === MASTER_EMAIL ? 'Administrator' : 'Staff';
+  const tb = document.getElementById('todo-badge'); setTodoBadge(tb && !tb.hidden ? parseInt(tb.textContent) || 0 : 0);
+  mdockSync();
+}
+function mdockSync() {
+  const act = document.querySelector('.sidebar-nav .nav-item.active');
+  const page = act ? (act.getAttribute('onclick').match(/showPage\('([^']+)'/) || [])[1] : null;
+  document.querySelectorAll('#mdock .md-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+}
+function mdockPage(i) {
+  const t = document.getElementById('mdock-track');
+  t.scrollTo({ left: t.clientWidth * i, behavior: 'smooth' });
+  mdockArm();
+}
+function mdockShow() {
+  const d = document.getElementById('mdock'); if (!d) return;
+  d.classList.add('open'); mdockSync();
+  // start on the page that holds the current menu item
+  const t = document.getElementById('mdock-track'), a = t.querySelector('.md-item.active');
+  if (a) t.scrollLeft = a.parentElement.offsetLeft;
+  mdockArm();
+}
+function mdockHide(now) {
+  clearTimeout(_mdTimer);
+  document.getElementById('mdock')?.classList.remove('open');
+  document.getElementById('mdock-account').hidden = true;
+}
+function mdockArm() {   // hide 2 s after the last touch (not while the account box is open)
+  clearTimeout(_mdTimer);
+  if (!document.getElementById('mdock-account').hidden) return;
+  _mdTimer = setTimeout(() => mdockHide(), 2000);
+}
+function mdockGo(page) {
+  if (page === '__account') {
+    const acc = document.getElementById('mdock-account');
+    acc.hidden = !acc.hidden;
+    if (acc.hidden) mdockArm(); else clearTimeout(_mdTimer);
+    return;
+  }
+  mdockHide(true);
+  showPage(page, navBtn(page));
+}
+(function initMobileDock() {
+  const handle = document.getElementById('mdock-handle'), bar = document.getElementById('mdock-bar'), track = document.getElementById('mdock-track');
+  if (!handle) return;
+  let y0 = null;
+  handle.addEventListener('click', mdockShow);
+  handle.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+  handle.addEventListener('touchmove', e => { if (y0 !== null && y0 - e.touches[0].clientY > 12) { y0 = null; mdockShow(); } }, { passive: true });
+  ['touchstart', 'pointerdown'].forEach(ev => bar.addEventListener(ev, () => clearTimeout(_mdTimer), { passive: true }));
+  ['touchend', 'pointerup'].forEach(ev => bar.addEventListener(ev, mdockArm, { passive: true }));
+  track.addEventListener('scroll', () => {
+    const i = Math.round(track.scrollLeft / (track.clientWidth || 1));
+    document.querySelectorAll('#mdock-dots button').forEach((d, k) => d.classList.toggle('on', k === i));
+  }, { passive: true });
+  // tap anywhere else closes it
+  document.addEventListener('pointerdown', e => {
+    const d = document.getElementById('mdock');
+    if (d.classList.contains('open') && !d.contains(e.target)) mdockHide(true);
+  });
+})();
+
 const PAGE_TITLES = { dashboard:'Dashboard', todo:'To Do', report:'Report', finance:'Finance', reservations:'Reservations', calendar:'Calendar', settings:'Settings', admin:'Admin' };
 
 /* ── Where did the user come from? (Back buttons return there) ── */
@@ -2624,6 +2760,7 @@ function enterReservationsPage(highlight) {
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
   document.getElementById('page-reservations').classList.add('active');
   const b = navBtn(highlight || 'reservations'); if (b) b.classList.add('active');
+  mdockSync();
   document.getElementById('topbar-title').textContent = PAGE_TITLES[highlight] || 'Reservations';
 }
 function startNewBooking(origin) {
@@ -2654,6 +2791,7 @@ function showPage(page, btn) {
   document.getElementById('page-' + (page === 'finance' ? 'report' : page)).classList.add('active');   // Finance shares the report page
   if (btn) btn.classList.add('active');
   document.getElementById('topbar-title').textContent = PAGE_TITLES[page] || page;
+  mdockSync();
 
   if (page === 'dashboard')    loadDashboard();
   if (page === 'todo')         loadTodo();
@@ -4678,6 +4816,8 @@ function setTodoBadge(n) {
   const b = document.getElementById('todo-badge'); if (!b) return;
   b.textContent = n > 99 ? '99+' : String(n);
   b.hidden = !n;
+  const m = document.getElementById('md-todo-badge');
+  if (m) { m.textContent = b.textContent; m.hidden = !n; }
 }
 let _todoBadgeBusy = false;
 // Keep To Do fresh: when the app comes back to the screen, and every 5 minutes
