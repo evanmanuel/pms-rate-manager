@@ -17,7 +17,8 @@ const APP_URL = 'https://evanmanuel.github.io/pms-rate-manager/';
 const ROOT_FOLDER_NAME = 'Reservation';
 const SCOPES = ['openid', 'email',
   'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/gmail.send'];
+  'https://www.googleapis.com/auth/gmail.send',
+  'https://www.googleapis.com/auth/calendar.app.created'];   // only calendars this app creates
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_EXT = ['pdf', 'jpg', 'jpeg', 'png', 'heic', 'heif', 'doc', 'docx', 'xls', 'xlsx'];
 const CATEGORIES = ['Passport', 'Payment slip', 'Other', 'Invoice'];
@@ -433,6 +434,188 @@ async function sendGmail(at: string, to: string, subject: string, html: string, 
   return body.id as string;
 }
 
+/* ── Google Calendar: "Evansen Bookings" ───────────────────────
+   Each live booking keeps 3 events, with fixed IDs so repeated syncs never duplicate:
+     m = the stay bar (all-day, arrival → last night; reminder 2 days before at 09:00)
+     a = arrival-day marker (09:00, notifies at 09:00)
+     d = day-before-departure marker (09:00, notifies at 09:00)
+   Cancelled / No-show / deleted bookings lose all three. */
+const CAL_NAME = 'Evansen Bookings';
+const CAL_TZ = 'Asia/Makassar';
+const ROOM_TYPE_COLORS: Record<string, string> = { watu: '10', pala: '7' };   // Basil green, Peacock blue
+const SPARE_COLORS = ['6', '3', '5', '4', '2', '9'];
+const HIDDEN_STATUSES = ['Cancelled', 'No-show'];
+const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
+
+function roomColor(room: string) {
+  const type = String(room || '').replace(/\s*\d+\s*$/, '').trim().toLowerCase();
+  if (ROOM_TYPE_COLORS[type]) return ROOM_TYPE_COLORS[type];
+  let h = 0; for (const ch of type) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return SPARE_COLORS[h % SPARE_COLORS.length];
+}
+const calEventId = (resId: string, kind: 'm' | 'a' | 'd') => 'ecl' + resId.replace(/-/g, '').toLowerCase() + kind;
+const idrTxt = (n: number) => 'IDR ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dLong = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MON[m - 1]} ${y}`; };
+const dShort = (iso: string) => { const [, m, d] = iso.split('-').map(Number); return `${d} ${MON[m - 1]}`; };
+const isoAdd = (iso: string, days: number) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + days); return t.toISOString().slice(0, 10); };
+const addMonthsIso = (iso: string, k: number) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + k + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + k, Math.min(d, last))).toISOString().slice(0, 10);
+};
+const baliTodayIso = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+
+async function gcal(at: string, path: string, init: RequestInit = {}) {
+  const r = await fetch(`https://www.googleapis.com/calendar/v3/${path}`, {
+    ...init, headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+  });
+  const body = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  return { status: r.status, ok: r.ok, body };
+}
+function calError(res: { status: number; body: any }) {
+  if (res.status === 403) return new Error('Google did not allow Calendar access. Reconnect Google in Settings and allow the Calendar permission.');
+  return new Error('Google Calendar error: ' + (res.body?.error?.message || res.status));
+}
+
+async function ensureCalendar(at: string) {
+  const conn = await getConnection();
+  if (conn?.calendar_id) {
+    const c = await gcal(at, `calendars/${encodeURIComponent(conn.calendar_id)}`);
+    if (c.ok) return conn.calendar_id as string;
+    if (c.status !== 404 && c.status !== 410) throw calError(c);
+  }
+  const c = await gcal(at, 'calendars', { method: 'POST', body: JSON.stringify({
+    summary: CAL_NAME, timeZone: CAL_TZ, description: 'Bookings from the Evansen Co Living PMS. Updated automatically — edit bookings in the PMS, not here.' }) });
+  if (!c.ok) throw calError(c);
+  await db.from('google_connection').update({ calendar_id: c.body.id }).eq('id', 1);
+  return c.body.id as string;
+}
+
+async function upsertEvent(at: string, cal: string, id: string, ev: Record<string, unknown>) {
+  const base = `calendars/${encodeURIComponent(cal)}/events`;
+  const body = JSON.stringify({ ...ev, id, status: 'confirmed' });
+  let r = await gcal(at, `${base}/${id}`, { method: 'PUT', body });
+  if (r.status === 404) {
+    r = await gcal(at, base, { method: 'POST', body });
+    if (r.status === 409) r = await gcal(at, `${base}/${id}`, { method: 'PUT', body });   // created meanwhile
+  }
+  if (!r.ok) throw calError(r);
+}
+async function removeEvent(at: string, cal: string, id: string) {
+  const r = await gcal(at, `calendars/${encodeURIComponent(cal)}/events/${id}`, { method: 'DELETE' });
+  if (!r.ok && r.status !== 404 && r.status !== 410) throw calError(r);
+}
+
+type Pay = { kind: string; method: string; amount: number; paid_on: string; ota_received_on: string | null };
+type Chg = { kind: string; amount: number };
+
+// Text for the three events of one booking (exported shape is tested locally)
+export function bookingCalendarText(r: any, pays: Pay[], charges: Chg[], hasPassport: boolean, confSent: boolean, appUrl: string, today: string) {
+  const sum = (xs: any[], f: (x: any) => boolean) => xs.filter(f).reduce((t, x) => t + Number(x.amount || 0), 0);
+  const nights = Math.max(1, Number(r.room_night) || 1);
+  const roomRev = Number(r.room_revenue) || 0;
+  const roomPaid = sum(pays, p => p.kind === 'Room');
+  const extraCharges = sum(charges, c => c.kind === 'Electricity' || c.kind === 'Misc');
+  const rebate = sum(charges, c => c.kind === 'Rebate');
+  const refunds = sum(charges, c => c.kind === 'Refund');
+  const extraPaid = sum(pays, p => p.kind === 'Electricity' || p.kind === 'Misc');
+  const roomDue = roomRev - roomPaid, extrasDue = extraCharges - extraPaid;
+  const balance = (roomRev + extraCharges + rebate) - (roomPaid + extraPaid + refunds);
+  const held = Number(r.security_deposit) || 0;
+  const otaOpen = pays.filter(p => p.method === 'OTA Collect' && !p.ota_received_on);
+  const st = r.status as string;
+  const live = st === 'New Reservation' || st === 'Checked-in';
+
+  const balLine = balance > 0
+    ? `Balance due ${idrTxt(balance)}` + (roomDue > 0 && extrasDue > 0 ? ` (room ${idrTxt(roomDue)} · electricity & misc ${idrTxt(extrasDue)})` : extrasDue > 0 && roomDue <= 0 ? ' (electricity & misc)' : '')
+    : '';
+  const keys: string[] = [];
+  if (balLine) keys.push(balLine);
+  if (balance < 0) keys.push(`Paid ${idrTxt(-balance)} more than the bill — check for a refund`);
+  if (live && held <= 0) keys.push('No security deposit received yet');
+  if (r.country && r.country !== 'Indonesia' && !hasPassport) keys.push(`Passport copy missing (guest from ${r.country})`);
+  const miss = [!String(r.guest_phone || '').trim() && 'phone number', !String(r.guest_email || '').trim() && 'email'].filter(Boolean);
+  if (miss.length) keys.push('Missing ' + miss.join(' and '));
+  if (st === 'New Reservation' && String(r.guest_email || '').trim() && !confSent) keys.push('Confirmation email not sent');
+  if (otaOpen.length) keys.push(`OTA payout not received yet: ${idrTxt(sum(otaOpen, () => true))} from ${r.channel}`);
+  if (live && nights > 30) {
+    for (let k = 1; k < 60; k++) {
+      const due = addMonthsIso(r.arrival_date, k);
+      if (due >= r.departure_date) break;
+      if (due >= today) { keys.push(`Next monthly rent due ${dLong(due)}`); break; }
+    }
+  }
+  if (String(r.notes || '').trim()) keys.push(`Note: "${String(r.notes).trim()}"`);
+
+  const pad = (s: string) => s.padEnd(14, ' ');
+  const roomPays = pays.filter(p => p.kind === 'Room');
+  const methods = [...new Set(roomPays.map(p => p.method))];
+  const payWhen = roomPays.length > 1
+    ? `${roomPays.length} payments: ${roomPays.map(p => dShort(p.paid_on)).join(', ')}` + (methods.length === 1 ? ` · ${methods[0]}` : '')
+    : roomPays.length === 1 ? `${roomPays[0].method} · ${dShort(roomPays[0].paid_on)}` : '';
+  const payment = [
+    `${pad('Room revenue')}${idrTxt(roomRev)}  (${nights} night${nights > 1 ? 's' : ''} × ${idrTxt(roomRev / nights)})`,
+    `${pad('Paid')}${idrTxt(roomPaid)}${payWhen ? `  (${payWhen})` : ''}`,
+    ...(extraCharges ? [`${pad('Electricity/misc')}${idrTxt(extraCharges)} charged · ${idrTxt(extraPaid)} paid`] : []),
+    ...(rebate ? [`${pad('Rebate')}${idrTxt(rebate)}`] : []),
+    `${pad('Balance')}${balance > 0 ? idrTxt(balance) + ' due' : idrTxt(0) + ' ✓'}`,
+    `${pad('Deposit held')}${idrTxt(held)}`,
+  ];
+  const guest = [
+    `${r.country || 'Country not set'} · ${r.guests || 1} guest${Number(r.guests) > 1 ? 's' : ''} · phone ${String(r.guest_phone || '').trim() ? '✓' : '✗'} · email ${String(r.guest_email || '').trim() ? '✓' : '✗'}`,
+    String(r.guest_email || '').trim() ? `Confirmation email ${confSent ? 'sent ✓' : 'not sent'}` : '',
+  ].filter(Boolean);
+  const footer = [`Conf. ${r.confirmation_number} · Status: ${st}`, `Open in PMS → ${appUrl}?res=${r.id}`];
+  const block = (k: string[]) => ['⚠️ KEY POINTS', ...(k.length ? k.map(x => '• ' + x) : ['✓ All set']), '', '💳 PAYMENT', ...payment, '', '👤 GUEST', ...guest, '', ...footer].join('\n');
+
+  // Check-out marker: what to settle before the guest leaves
+  const outKeys: string[] = [];
+  if (held > 0) outKeys.push(`Refund deposit ${idrTxt(held)} after the room check (or use it for any charge)`);
+  if (balLine) outKeys.push(balLine);
+  if (live && nights > 7 && !charges.some(c => c.kind === 'Electricity')) outKeys.push('Read the electricity meter and add the charge');
+  if (otaOpen.length) outKeys.push(`OTA payout not received yet: ${idrTxt(sum(otaOpen, () => true))} from ${r.channel}`);
+
+  const label = `${r.room_name} · ${r.guest_name} · ${r.channel}`;
+  return {
+    main: { summary: label, description: block(keys) },
+    arrive: { summary: `🛬 Arriving today: ${label}`, description: block(keys) },
+    depart: { summary: `🔑 Checking out tomorrow: ${label}`, description: block(outKeys) },
+  };
+}
+
+async function syncReservationCalendar(at: string, cal: string, resId: string) {
+  const ids = { m: calEventId(resId, 'm'), a: calEventId(resId, 'a'), d: calEventId(resId, 'd') };
+  const { data: r } = await db.from('reservations').select('*').eq('id', resId).maybeSingle();
+  if (!r || HIDDEN_STATUSES.includes(r.status)) {
+    for (const id of Object.values(ids)) await removeEvent(at, cal, id);
+    return 'removed';
+  }
+  const [{ data: pays }, { data: charges }, { data: pass }, { data: conf }] = await Promise.all([
+    db.from('reservation_misc_payments').select('kind, method, amount, paid_on, ota_received_on').eq('reservation_id', resId).order('paid_on'),
+    db.from('reservation_charges').select('kind, amount').eq('reservation_id', resId),
+    db.from('reservation_files').select('id').eq('reservation_id', resId).eq('category', 'Passport').limit(1),
+    db.from('reservation_history').select('id').eq('reservation_id', resId).eq('action', 'Confirmation email sent').limit(1),
+  ]);
+  const today = baliTodayIso();
+  const t = bookingCalendarText(r, (pays || []) as Pay[], (charges || []) as Chg[], !!pass?.length, !!conf?.length, APP_URL, today);
+  const colorId = roomColor(r.room_name);
+  const lastNight = r.departure_date > r.arrival_date ? isoAdd(r.departure_date, -1) : r.arrival_date;
+  const at9 = (d: string) => ({ start: { dateTime: `${d}T09:00:00`, timeZone: CAL_TZ }, end: { dateTime: `${d}T09:15:00`, timeZone: CAL_TZ } });
+  const pop = (minutes: number) => ({ useDefault: false, overrides: [{ method: 'popup', minutes }] });
+  // Stay bar: all-day from arrival to the last night (Google's end date is exclusive = departure day)
+  await upsertEvent(at, cal, ids.m, { ...t.main, colorId, transparency: 'transparent',
+    start: { date: r.arrival_date }, end: { date: isoAdd(lastNight, 1) },
+    reminders: pop(2 * 1440 - 9 * 60) });   // 2 days before arrival, 09:00
+  await upsertEvent(at, cal, ids.a, { ...t.arrive, colorId, transparency: 'transparent', ...at9(r.arrival_date), reminders: pop(0) });
+  await upsertEvent(at, cal, ids.d, { ...t.depart, colorId, transparency: 'transparent', ...at9(lastNight), reminders: pop(0) });
+  return 'synced';
+}
+
+async function calSyncLog(error: string | null) {
+  await db.from('calendar_sync').update({ last_sync_at: new Date().toISOString(), last_error: error }).eq('id', 1);
+}
+
 /* ── Google redirect after the admin approves access ───────── */
 async function handleCallback(url: URL) {
   if (url.searchParams.get('error')) return backToApp({ google: 'error', msg: url.searchParams.get('error')! });
@@ -450,6 +633,7 @@ async function handleCallback(url: URL) {
   await db.from('google_connection').upsert({
     id: 1, email: info.email || null, refresh_token: t.refresh_token, scopes: t.scope || SCOPES.join(' '),
     root_folder_id: prev && prev.email === info.email ? prev.root_folder_id : null,
+    calendar_id: prev && prev.email === info.email ? prev.calendar_id : null,
     connected_at: new Date().toISOString(), connected_by: st.u,
   });
   return backToApp({ google: 'connected' });
@@ -461,6 +645,24 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   try {
     if (req.method === 'GET' && (url.searchParams.has('code') || url.searchParams.has('error'))) return await handleCallback(url);
+
+    // Database trigger → keep one booking's calendar events in step (authenticated by a shared secret)
+    const calKey = req.headers.get('x-cal-sync');
+    if (req.method === 'POST' && calKey) {
+      const { data: sec } = await db.from('calendar_sync').select('secret').eq('id', 1).maybeSingle();
+      if (!sec?.secret || sec.secret !== calKey) return fail('Forbidden', 403);
+      const { reservation_id } = await req.json().catch(() => ({}));
+      const c = await getConnection();
+      if (!reservation_id || !c?.refresh_token || !c?.calendar_id) return json({ skipped: true });
+      try {
+        const res = await syncReservationCalendar(await accessToken(), c.calendar_id, String(reservation_id));
+        await calSyncLog(null);
+        return json({ ok: true, result: res });
+      } catch (e) {
+        await calSyncLog(`${new Date().toISOString().slice(0, 16)} · ${(e as Error).message}`);
+        return fail((e as Error).message, 500);
+      }
+    }
 
     // Everything else needs a signed-in PMS user
     const token = (req.headers.get('Authorization') || '').replace('Bearer ', '');
@@ -479,6 +681,26 @@ Deno.serve(async (req) => {
         const c = await getConnection();
         return json({ configured: !!(CLIENT_ID && CLIENT_SECRET), connected: !!c?.refresh_token, email: c?.email || null,
                       connected_at: c?.connected_at || null, can_manage: isAdmin });
+      }
+      case 'cal-status': {
+        if (!isAdmin) return fail('Only the administrator can manage the calendar.', 403);
+        const c = await getConnection();
+        const { data: log } = await db.from('calendar_sync').select('last_sync_at, last_error').eq('id', 1).maybeSingle();
+        return json({ connected: !!c?.refresh_token, scope_ok: String(c?.scopes || '').includes(CAL_SCOPE),
+                      calendar_on: !!c?.calendar_id, last_sync_at: log?.last_sync_at || null, last_error: log?.last_error || null });
+      }
+      case 'cal-sync-all': {
+        if (!isAdmin) return fail('Only the administrator can manage the calendar.', 403);
+        const c = await getConnection();
+        if (!String(c?.scopes || '').includes(CAL_SCOPE)) return fail('Reconnect Google first and allow the Calendar permission.');
+        const at = await accessToken();
+        const cal = await ensureCalendar(at);
+        const from = isoAdd(baliTodayIso(), -60);
+        const { data: list } = await db.from('reservations').select('id').gte('departure_date', from).order('arrival_date');
+        let synced = 0, removed = 0;
+        for (const x of list || []) { (await syncReservationCalendar(at, cal, x.id)) === 'synced' ? synced++ : removed++; }
+        await calSyncLog(null);
+        return json({ synced, removed, calendar_id: cal });
       }
       case 'auth-url': {
         if (!isAdmin) return fail('Only the administrator can connect Google.', 403);

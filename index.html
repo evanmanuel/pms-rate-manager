@@ -2510,6 +2510,7 @@
           <div class="section-label">Google Account</div>
           <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Used to store booking documents and invoices in Google Drive (folder "Reservation") and to send guest confirmation and cancellation emails.</p>
           <div id="google-status"><div class="empty-state" style="padding:12px">Checking…</div></div>
+          <div id="gcal-box" style="margin-top:14px"></div>
         </div>
         <div class="section" id="backup-section" style="display:none">
           <div class="section-label">Backup</div>
@@ -2716,6 +2717,12 @@ function enterApp() {
     history.replaceState(null, '', location.pathname);
     showPage('settings', navBtn('settings'));
     showToast(ok ? 'Google account connected ✓' : 'Google connection failed: ' + (gp.get('msg') || 'unknown error'));
+  }
+  // Opened from a Google Calendar event ("Open in PMS")
+  if (gp.has('res')) {
+    const rid = gp.get('res');
+    history.replaceState(null, '', location.pathname);
+    openReservation(rid, 'dashboard');
   }
 }
 
@@ -4154,6 +4161,32 @@ async function loadGoogleStatus() {
            <div class="g-actions"><button class="btn-ghost" onclick="connectGoogle()">Reconnect</button><button class="btn-danger" onclick="disconnectGoogle()">Disconnect</button></div></div>`
       : `<div class="g-row"><span class="mso" style="color:var(--secondary)">link_off</span><div><b>Not connected</b><small>Connect ${escHtml(MASTER_EMAIL)} to start storing booking documents.</small></div>
            <div class="g-actions"><button class="btn-primary" onclick="connectGoogle()"><span class="mso">link</span>Connect Google account</button></div></div>`;
+  loadCalendarStatus();
+}
+/* ── Settings: Google Calendar sync (admin only) ─────────── */
+async function loadCalendarStatus() {
+  const box = document.getElementById('gcal-box');
+  if (!box || currentUser?.email !== MASTER_EMAIL || !_gStatus?.connected) { if (box) box.innerHTML = ''; return; }
+  let c;
+  try { c = await googleFn('cal-status'); } catch (e) { box.innerHTML = ''; return; }
+  const head = `<div class="g-row"><span class="mso" style="color:${c.calendar_on && !c.last_error ? '#065f46' : c.last_error ? '#b42318' : 'var(--secondary)'}">calendar_month</span><div><b>Booking calendar</b>`;
+  box.innerHTML = !c.scope_ok
+    ? `${head}<small>Calendar permission not given yet. Click Reconnect above and allow "Google Calendar" to show bookings in the "Evansen Bookings" calendar.</small></div></div>`
+    : !c.calendar_on
+      ? `${head}<small>Permission given. Turn it on to create the "Evansen Bookings" calendar and add all current and future bookings.</small></div>
+           <div class="g-actions"><button class="btn-primary" id="gcal-btn" onclick="syncCalendarAll()"><span class="mso">event_available</span>Turn on calendar</button></div></div>`
+      : `${head}<small>"Evansen Bookings" updates automatically whenever a booking or payment changes.${c.last_sync_at ? ` Last update ${fmtDateTime(c.last_sync_at)}.` : ''}</small>
+           ${c.last_error ? `<small style="color:#b42318">Last problem: ${escHtml(c.last_error)}</small>` : ''}</div>
+           <div class="g-actions"><button class="btn-ghost" id="gcal-btn" onclick="syncCalendarAll()"><span class="mso">sync</span>Re-sync all</button></div></div>`;
+}
+async function syncCalendarAll() {
+  const btn = document.getElementById('gcal-btn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="mso">hourglass_top</span>Syncing…'; }
+  try {
+    const r = await googleFn('cal-sync-all');
+    showToast(`Calendar updated ✓ ${r.synced} booking${r.synced === 1 ? '' : 's'}`);
+  } catch (e) { showToast('Error: ' + e.message); }
+  loadCalendarStatus();
 }
 async function connectGoogle() {
   try { const { url } = await googleFn('auth-url'); location.href = url; }
