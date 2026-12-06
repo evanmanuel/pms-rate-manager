@@ -474,7 +474,11 @@ async function gcal(at: string, path: string, init: RequestInit = {}) {
   return { status: r.status, ok: r.ok, body };
 }
 function calError(res: { status: number; body: any }) {
-  if (res.status === 403) return new Error('Google did not allow Calendar access. Reconnect Google in Settings and allow the Calendar permission.');
+  if (res.status === 403) {
+    const m = String(res.body?.error?.message || '');
+    if (/has not been used|is disabled|SERVICE_DISABLED/i.test(m)) return new Error('The Google Calendar API is switched off in the Google Cloud project. ' + m);
+    return new Error('Google did not allow Calendar access. Reconnect Google in Settings and allow the Calendar permission. (' + m + ')');
+  }
   return new Error('Google Calendar error: ' + (res.body?.error?.message || res.status));
 }
 
