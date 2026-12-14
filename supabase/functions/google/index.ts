@@ -438,7 +438,7 @@ async function sendGmail(at: string, to: string, subject: string, html: string, 
    Each live booking keeps 3 events, with fixed IDs so repeated syncs never duplicate:
      m = the stay bar (all-day, arrival → last night; reminder 2 days before at 09:00)
      a = arrival-day marker (09:00, notifies at 09:00)
-     d = day-before-departure marker (09:00, notifies at 09:00)
+     d = check-out-day marker (09:00, notifies the day before at 09:00)
    Cancelled / No-show / deleted bookings lose all three. */
 const CAL_NAME = 'Evansen Bookings';
 const CAL_TZ = 'Asia/Makassar';
@@ -584,7 +584,7 @@ export function bookingCalendarText(r: any, pays: Pay[], charges: Chg[], hasPass
   return {
     main: { summary: label, description: block(keys) },
     arrive: { summary: `🛬 Arriving today: ${label}`, description: block(keys) },
-    depart: { summary: `🔑 Checking out tomorrow: ${label}`, description: block(outKeys) },
+    depart: { summary: `🔑 Check-out: ${label}`, description: block(outKeys) },
   };
 }
 
@@ -612,7 +612,8 @@ async function syncReservationCalendar(at: string, cal: string, resId: string) {
     start: { date: r.arrival_date }, end: { date: isoAdd(lastNight, 1) },
     reminders: pop(2 * 1440 - 9 * 60) });   // 2 days before arrival, 09:00
   await upsertEvent(at, cal, ids.a, { ...t.arrive, colorId, transparency: 'transparent', ...at9(r.arrival_date), reminders: pop(0) });
-  await upsertEvent(at, cal, ids.d, { ...t.depart, colorId, transparency: 'transparent', ...at9(lastNight), reminders: pop(0) });
+  // Check-out marker on the check-out date itself; notifies the day before at 09:00
+  await upsertEvent(at, cal, ids.d, { ...t.depart, colorId, transparency: 'transparent', ...at9(r.departure_date), reminders: pop(1440) });
   return 'synced';
 }
 
