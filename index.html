@@ -1110,7 +1110,8 @@
     .snap-h small { font-family:'Inter',sans-serif; font-size:11px; font-weight:500; text-transform:none; letter-spacing:0; }
     .snap-h b, .snap-f b { font-weight:600; font-variant-numeric:tabular-nums; }
     .snap-unit b { font-weight:600; }
-    .snap-unit small { margin-top:4px; }
+    .snap-unit small { margin-top:4px; max-width:168px; }
+    .snap-grid { grid-template-columns:200px repeat(7, minmax(84px, 1fr)); min-width:790px; }
     .keytag { display:inline-flex; align-items:center; gap:6px; padding:2px 8px 2px 6px; border:1px solid rgba(25,28,27,.16); border-radius:4px 10px 10px 4px; background:var(--surface-container-lowest); font-size:13px; line-height:18px; }
     .keytag::before { content:''; width:5px; height:5px; border-radius:50%; border:1.5px solid currentColor; opacity:.5; flex-shrink:0; }
     .snap-free { font-size:12px; opacity:.7; }
@@ -3158,7 +3159,12 @@ async function loadDashboard() {
     let txt, cls = '';
     if (pct) {
       if (!b) { txt = a ? `No revenue in ${prevName}` : `Same as ${prevName}`; }
-      else { const d = Math.round((a - b) / b * 100); txt = d === 0 ? `Same as ${prevName}` : `${d > 0 ? '+' : '−'}${Math.abs(d)}% vs ${prevName}`; cls = d > 0 ? 'up' : d < 0 ? 'down' : ''; }
+      else {
+        const d = Math.round((a - b) / b * 100);
+        // A huge jump (e.g. after a quiet pre-opening month) reads better as an amount than a percentage
+        txt = d === 0 ? `Same as ${prevName}` : Math.abs(d) > 200 ? `${a > b ? '+' : '−'}IDR ${idrN(Math.abs(a - b))} vs ${prevName}` : `${d > 0 ? '+' : '−'}${Math.abs(d)}% vs ${prevName}`;
+        cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
+      }
     } else {
       const d = a - b; txt = d === 0 ? `Same as ${prevName}` : `${d > 0 ? '+' : '−'}${Math.abs(d)} vs ${prevName}`; cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
     }
