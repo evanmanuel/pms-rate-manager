@@ -1062,84 +1062,6 @@
     .dash-view-all button:hover { gap:14px; }
     .dash-view-all button .mso { font-size:18px; }
 
-    /* ── Dashboard + sidebar polish (unslop pass, Dec 2026) ──────────
-       Sentence case, weights 400–600, no decorative shapes, 4px grid,
-       stay bars coloured by booking channel, room names as key tags. */
-    .sidebar-brand-text p { font-family:'Inter',sans-serif; font-size:11px; font-weight:500; text-transform:none; letter-spacing:0; }
-    .nav-item { padding:8px 12px; min-height:36px; }
-    .nav-item .label { font-family:'Inter',sans-serif; font-size:13px; font-weight:500; text-transform:none; letter-spacing:0; }
-    .sidebar-user-name { font-family:'Inter',sans-serif; font-size:12px; font-weight:600; }
-    .sidebar-user-role { font-size:11px; text-transform:none; letter-spacing:0; }
-
-    .dash-wrap { max-width:1280px; padding:40px 40px 64px; }
-    .dash-greeting { align-items:flex-end; margin-bottom:32px; }
-    .dash-greeting h2 { font-size:32px; font-weight:600; letter-spacing:-0.02em; }
-    .dash-greeting p { margin-top:8px; font-size:13px; color:var(--secondary); font-variant-numeric:tabular-nums; }
-    .dash-dot { margin:0 8px; opacity:.5; }
-    .dash-new-btn { padding:12px 20px; border-radius:10px; font-size:14px; font-weight:600; text-transform:none; letter-spacing:0;
-      box-shadow:0 1px 2px rgba(0,37,25,.18), inset 0 1px 0 rgba(255,255,255,.12); transition:opacity .15s ease-out, transform .1s ease-out; }
-    .dash-new-btn:hover { opacity:.9; transform:none; }
-    .dash-new-btn:active { transform:scale(.98); }
-    .dash-new-btn .mso { font-size:20px; }
-
-    .dash-kpi { grid-template-columns:1fr 1fr 1.35fr; gap:16px; margin-bottom:32px; }
-    .kpi-card { display:flex; flex-direction:column; padding:24px; border-radius:16px; }
-    .kpi-label { margin-bottom:12px; font-family:'Inter',sans-serif; font-size:13px; font-weight:500; text-transform:none; letter-spacing:0; }
-    .kpi-card-light .kpi-label { color:var(--secondary); opacity:1; }
-    .kpi-card-dark .kpi-label { color:var(--primary-fixed); opacity:.8; }
-    .kpi-value-row { align-items:baseline; gap:8px; margin-bottom:8px; }
-    .kpi-value { font-weight:600; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
-    .kpi-card-light .kpi-value { font-size:40px; }
-    .kpi-cur { font-family:'Manrope',sans-serif; font-size:15px; font-weight:500; color:rgba(186,238,214,.75); }
-    .kpi-card-dark .kpi-value-large { display:inline; margin:0; font-size:40px; font-weight:600; line-height:1; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
-    .kpi-sub { font-size:13px; font-style:normal; }
-    .kpi-card-light .kpi-sub { color:var(--on-surface); }
-    .kpi-card-dark .kpi-sub { display:block; width:auto; padding:0; border-radius:0; background:none; color:#fff; opacity:.85; font-weight:400; }
-    .kpi-cmp { margin-top:auto; padding-top:12px; font-size:12px; color:var(--secondary); font-variant-numeric:tabular-nums; }
-    .kpi-cmp.up { color:#16794a; } .kpi-cmp.down { color:#b4382e; }
-    .kpi-card-dark .kpi-cmp { color:rgba(186,238,214,.7); } .kpi-card-dark .kpi-cmp.up { color:#9fe3bd; } .kpi-card-dark .kpi-cmp.down { color:#ffb4a8; }
-
-    .dash-snap { margin:0 0 40px; padding:24px; border-radius:16px; }
-    .dash-snap-head { margin-bottom:16px; }
-    .dash-snap-title h3 { font-size:18px; font-weight:600; letter-spacing:-0.01em; }
-    .dash-snap-head p { font-size:13px; font-variant-numeric:tabular-nums; }
-    .snap-legend { display:inline-flex; align-items:center; gap:12px; flex-wrap:wrap; }
-    .snap-leg i.arr { background:#fff; border:1.5px solid var(--on-surface-variant); }
-    .snap-open { font-family:'Inter',sans-serif; font-size:13px; font-weight:600; }
-    .snap-scroll { border-radius:12px; }
-    .snap-h small { font-family:'Inter',sans-serif; font-size:11px; font-weight:500; text-transform:none; letter-spacing:0; }
-    .snap-h b, .snap-f b { font-weight:600; font-variant-numeric:tabular-nums; }
-    .snap-unit b { font-weight:600; }
-    .snap-unit small { margin-top:4px; max-width:168px; }
-    .snap-grid { grid-template-columns:200px repeat(7, minmax(84px, 1fr)); min-width:790px; }
-    .keytag { display:inline-flex; align-items:center; gap:6px; padding:2px 8px 2px 6px; border:1px solid rgba(25,28,27,.16); border-radius:4px 10px 10px 4px; background:var(--surface-container-lowest); font-size:13px; line-height:18px; }
-    .keytag::before { content:''; width:5px; height:5px; border-radius:50%; border:1.5px solid currentColor; opacity:.5; flex-shrink:0; }
-    .snap-free { font-size:12px; opacity:.7; }
-    .snap-out { padding:6px 4px; border-radius:8px; background:transparent; box-shadow:inset 0 0 0 1px rgba(25,28,27,.16); color:var(--secondary); font-weight:500; }
-    .snap-out-lbl { font-weight:600; color:var(--on-surface); }
-    .snap-bar { border-radius:8px; transition:opacity .15s ease-out; }
-    .snap-bar span { font-weight:600; }
-    .snap-bar small { font-weight:500; }
-    .snap-bar.occ { background:var(--ch, var(--primary)); color:#fff; } .snap-bar.occ small { color:rgba(255,255,255,.78); }
-    .snap-bar.arr { background:color-mix(in srgb, var(--ch, #0f3d2c) 9%, #fff); color:var(--ch, #053322); box-shadow:inset 0 0 0 1.5px var(--ch, var(--primary)); }
-    .snap-bar.arr small { color:inherit; opacity:.8; }
-    .snap-bar:hover { filter:none; opacity:.9; }
-    .snap-occ-lbl .short { display:none; }
-
-    .dash-section-header { padding-bottom:12px; margin-bottom:16px; }
-    .dash-section-header h3 { font-size:18px; font-weight:600; letter-spacing:-0.01em; }
-    .dash-section-meta span { font-size:13px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--secondary); }
-    .dash-section-meta strong { font-family:'Inter',sans-serif; font-size:13px; font-weight:600; }
-    .dash-section-meta[hidden], .dash-view-all[hidden] { display:none; }
-    .dash-empty { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; border-radius:12px; background:var(--surface-container-low); font-size:13px; color:var(--secondary); }
-    .dash-empty a { color:var(--primary); font-weight:600; white-space:nowrap; cursor:pointer; }
-    .dash-empty a:hover { text-decoration:underline; }
-    .arrival-conf .lbl, .arrival-date-col .lbl, .arrival-rate .lbl { font-size:11px; font-weight:500; text-transform:none; letter-spacing:0; }
-    .arrival-name, .arrival-avatar { font-weight:600; }
-    .arrival-rate .val { font-weight:600; font-variant-numeric:tabular-nums; }
-    .dash-view-all button { font-size:13px; font-weight:600; text-transform:none; letter-spacing:0; transition:color .15s; }
-    .dash-view-all button:hover { gap:8px; text-decoration:underline; }
-
     /* ── ALL RESERVATIONS SCREEN ───────────────────────────── */
     .allres-toolbar {
       display: flex; align-items: center; gap: 10px;
@@ -2007,35 +1929,6 @@
       .snap-f b { font-size:11px; }
       .snap-bar .nm-full, .snap-out .nm-full { display:none; } .snap-bar .nm-first, .snap-out .nm-first { display:inline; }
       .dash-snap { padding:14px; } .dash-snap-side { gap:10px; }
-      /* Dashboard polish (phone) */
-      .dash-greeting h2 { font-size:26px; }
-      .dash-greeting p { font-size:12px; margin-top:4px; }
-      .dash-new-btn { padding:12px; border-radius:12px; font-size:15px; }
-      .dash-kpi { grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px; }
-      .kpi-card { padding:16px; }
-      .kpi-label { margin-bottom:8px; font-size:12px; }
-      .kpi-card-light .kpi-value, .kpi-card-dark .kpi-value-large { font-size:32px; }
-      .kpi-sub { font-size:12px; }
-      .kpi-cmp { padding-top:8px; font-size:11px; }
-      .dash-snap { padding:16px; margin-bottom:32px; }
-      .dash-snap-head { gap:8px; margin-bottom:12px; }
-      .dash-snap-side { width:100%; flex-wrap:nowrap; justify-content:space-between; gap:8px; }
-      .snap-legend { flex-wrap:nowrap; gap:8px; min-width:0; overflow:hidden; }
-      .snap-legend .snap-leg { gap:4px; font-size:11px; white-space:nowrap; }
-      .snap-legend .leg-open { display:none; }
-      .snap-open { flex-shrink:0; font-size:12px; white-space:nowrap; }
-      .snap-mo { display:none; }
-      .snap-h small { font-size:10px; } .snap-h b { font-size:13px; }
-      .keytag { gap:3px; padding:1px 5px 1px 4px; font-size:11px; line-height:16px; }
-      .keytag { white-space:nowrap; }
-      .keytag::before { display:none; }
-      .snap-out { padding:4px 2px; font-size:10px; }
-      .snap-out-nm { display:none; }
-      .snap-occ-lbl { display:block !important; font-size:10px; }
-      .snap-occ-lbl .full { display:none; } .snap-occ-lbl .short { display:inline; }
-      .dash-empty { padding:12px 16px; font-size:12px; }
-      .mdock-acc-who small { font-size:11px; font-weight:500; letter-spacing:0; text-transform:none; }
-      .mdock-account > button { font-family:'Inter',sans-serif; font-size:14px; font-weight:600; letter-spacing:0; text-transform:none; }
 
       .sidebar, .nav-overlay, .topbar-menu { display:none !important; }
       .topbar { padding-left:calc(18px + env(safe-area-inset-left)); }
@@ -2145,7 +2038,7 @@
       <div class="sidebar-brand-icon"><span class="mso">domain</span></div>
       <div class="sidebar-brand-text">
         <h1>Evansen</h1>
-        <p>Co-living PMS</p>
+        <p>Co Living PMS</p>
       </div>
     </div>
     <nav class="sidebar-nav">
@@ -2153,7 +2046,7 @@
         <span class="mso">grid_view</span><span class="label">Dashboard</span>
       </button>
       <button class="nav-item" onclick="showPage('todo',this)">
-        <span class="mso">checklist</span><span class="label">To do</span><span class="nav-badge" id="todo-badge" hidden></span>
+        <span class="mso">checklist</span><span class="label">To Do</span><span class="nav-badge" id="todo-badge" hidden></span>
       </button>
       <button class="nav-item" onclick="showPage('reservations',this)">
         <span class="mso">book_online</span><span class="label">Reservations</span>
@@ -2185,7 +2078,7 @@
         </div>
       </div>
       <button class="nav-item" onclick="doLogout()">
-        <span class="mso">logout</span><span class="label">Log out</span>
+        <span class="mso">logout</span><span class="label">Logout</span>
       </button>
     </div>
   </aside>
@@ -2288,36 +2181,51 @@
     <div class="page" id="page-dashboard">
       <div class="dash-wrap">
 
-        <!-- Title = the current month (the dashboard always shows this month) + CTA -->
+        <!-- Greeting + CTA -->
         <div class="dash-greeting">
           <div>
-            <h2 id="dash-month-label">This month</h2>
-            <p><span id="dash-rooms-count">Evansen Co Living</span><span class="dash-dot">·</span><span id="dash-today"></span></p>
+            <h2>Portfolio Overview</h2>
+            <p>Welcome back. Here's what's happening across your property today.</p>
           </div>
           <button class="dash-new-btn" onclick="showPage('reservations', navBtn('reservations')); startNewBooking('reservations')">
-            <span class="mso">add</span>New reservation
+            <span class="mso">add_circle</span>New Reservation
           </button>
+        </div>
+
+        <!-- This month (no filter: the dashboard always shows the current month) -->
+        <div class="dash-month">
+          <span class="dash-month-chip"><span class="mso">calendar_today</span><span id="dash-month-label">This month</span></span>
+          <span class="dash-today" id="dash-today"></span>
         </div>
 
         <!-- KPI Bento -->
         <div class="dash-kpi">
           <div class="kpi-card kpi-card-light">
+            <div class="kpi-bg-orb"></div>
             <span class="kpi-label">Reservations</span>
-            <div class="kpi-value-row"><span class="kpi-value" id="kpi-total">—</span></div>
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpi-total">—</span>
+              <span class="kpi-badge" id="kpi-active-badge"></span>
+            </div>
             <p class="kpi-sub" id="kpi-total-sub">Loading…</p>
-            <p class="kpi-cmp" id="kpi-total-cmp"></p>
           </div>
           <div class="kpi-card kpi-card-light">
-            <span class="kpi-label">Room nights</span>
-            <div class="kpi-value-row"><span class="kpi-value" id="kpi-nights">—</span></div>
-            <p class="kpi-sub" id="kpi-nights-sub"></p>
-            <p class="kpi-cmp" id="kpi-nights-cmp"></p>
+            <div class="kpi-bg-orb"></div>
+            <span class="kpi-label">Room Nights</span>
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpi-nights">—</span>
+            </div>
+            <p class="kpi-sub" id="kpi-nights-sub">Across all units</p>
           </div>
           <div class="kpi-card kpi-card-dark">
-            <span class="kpi-label">Room revenue</span>
-            <div class="kpi-value-row"><span class="kpi-cur">IDR</span><span class="kpi-value-large" id="kpi-revenue">—</span></div>
-            <p class="kpi-sub" id="kpi-revenue-sub"></p>
-            <p class="kpi-cmp" id="kpi-revenue-cmp"></p>
+            <div class="kpi-bg-orb"></div>
+            <span class="kpi-label">Room Revenue</span>
+            <span class="kpi-value">IDR</span>
+            <span class="kpi-value-large" id="kpi-revenue">—</span>
+            <div class="kpi-sub" style="margin-top:14px">
+              <span class="mso">trending_up</span>
+              <span id="kpi-revenue-sub">All confirmed bookings</span>
+            </div>
           </div>
         </div>
 
@@ -2325,12 +2233,14 @@
         <section class="dash-snap">
           <div class="dash-snap-head">
             <div>
-              <div class="dash-snap-title"><h3>Next 7 days</h3></div>
+              <div class="dash-snap-title"><h3>Calendar Snapshot</h3><span class="dash-snap-pill">Next 7 days</span></div>
               <p id="dash-snap-range"></p>
             </div>
             <div class="dash-snap-side">
-              <span id="dash-snap-legend" class="snap-legend"></span>
-              <a class="snap-open" onclick="showPage('calendar', navBtn('calendar'))">Open calendar<span class="mso">arrow_forward</span></a>
+              <span class="snap-leg"><i class="occ"></i>Occupied</span>
+              <span class="snap-leg"><i class="arr"></i>Arrival</span>
+              <span class="snap-leg"><i class="open"></i>Open</span>
+              <a class="snap-open" onclick="showPage('calendar', navBtn('calendar'))">Open Calendar<span class="mso">arrow_forward</span></a>
             </div>
           </div>
           <div class="snap-scroll"><div class="snap-grid" id="dash-snap"><div class="empty-state">Loading…</div></div></div>
@@ -2338,8 +2248,8 @@
 
         <!-- Upcoming Arrivals -->
         <div class="dash-section-header">
-          <h3>Upcoming arrivals</h3>
-          <div class="dash-section-meta" id="dash-next-meta">
+          <h3>Upcoming Arrivals</h3>
+          <div class="dash-section-meta">
             <span>Next arrival:</span>
             <strong id="dash-next-arrival">—</strong>
           </div>
@@ -3117,7 +3027,7 @@ async function loadDashboard() {
   const T0 = baliToday();
   { const [y, m] = T0.split('-').map(Number); [_dashFrom, _dashTo] = monthRange(y, m - 1); }
   document.getElementById('dash-month-label').textContent = new Date(T0 + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  document.getElementById('dash-today').textContent = 'Today ' + new Date(T0 + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  document.getElementById('dash-today').textContent = 'Today · ' + new Date(T0 + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
   const [{ data: all }, { data: rooms }] = await Promise.all([
     db.from('reservations').select('*').order('arrival_date', { ascending: true }),
@@ -3126,61 +3036,33 @@ async function loadDashboard() {
   if (!all) return;
   renderDashSnapshot(all, rooms || [], T0);
 
-  const roomCount = (rooms || []).length;
-  document.getElementById('dash-rooms-count').textContent = `Evansen Co Living · ${roomCount} room${roomCount === 1 ? '' : 's'}`;
-
   // Stay-night counting: a night belongs to the period if its date is between From and To.
-  const monthStats = (from, to) => {
-    const pFrom = dayNum(from), pEnd = dayNum(to) + 1;   // end is exclusive
-    const inPeriod = r => {
-      if (!r.arrival_date || !r.departure_date) return 0;
-      return Math.max(0, Math.min(dayNum(r.departure_date), pEnd) - Math.max(dayNum(r.arrival_date), pFrom));
-    };
-    const staying = all.filter(countsAsStay).map(r => ({ r, n: inPeriod(r) })).filter(x => x.n > 0);
-    const nights  = staying.reduce((t, x) => t + x.n, 0);
-    const revenue = staying.reduce((t, x) => t + x.n * nightlyOf(x.r), 0);
-    return {
-      bookings: staying.length, nights, revenue,
-      arrivals: all.filter(countsAsStay).filter(r => r.arrival_date >= from && r.arrival_date <= to).length,
-      cancelled: all.filter(r => r.status === 'Cancelled' && inPeriod(r) > 0).length,
-      occ: roomCount ? Math.round(nights / (roomCount * (pEnd - pFrom)) * 100) : 0,
-      adr: nights ? Math.round(revenue / nights) : 0,
-    };
+  const pFrom = dayNum(_dashFrom), pEnd = dayNum(_dashTo) + 1;   // end is exclusive
+  const periodDays = pEnd - pFrom;
+  const inPeriod = r => {
+    if (!r.arrival_date || !r.departure_date) return 0;
+    const s = Math.max(dayNum(r.arrival_date), pFrom);
+    const e = Math.min(dayNum(r.departure_date), pEnd);
+    return Math.max(0, e - s);
   };
-  const cur = monthStats(_dashFrom, _dashTo);
-  const [py, pm] = T0.split('-').map(Number);
-  const prevRange = monthRange(py, pm - 2);
-  const prev = monthStats(prevRange[0], prevRange[1]);
-  const prevName = new Date(prevRange[0] + 'T00:00:00').toLocaleDateString('en-US', { month: 'long' });
-  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const idrN = n => Math.round(n).toLocaleString('id-ID');
-  // "+2 vs November" / "Same as November"; revenue as a percentage
-  const cmp = (id, a, b, pct) => {
-    const el = document.getElementById(id);
-    let txt, cls = '';
-    if (pct) {
-      if (!b) { txt = a ? `No revenue in ${prevName}` : `Same as ${prevName}`; }
-      else {
-        const d = Math.round((a - b) / b * 100);
-        // A huge jump (e.g. after a quiet pre-opening month) reads better as an amount than a percentage
-        txt = d === 0 ? `Same as ${prevName}` : Math.abs(d) > 200 ? `${a > b ? '+' : '−'}IDR ${idrN(Math.abs(a - b))} vs ${prevName}` : `${d > 0 ? '+' : '−'}${Math.abs(d)}% vs ${prevName}`;
-        cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
-      }
-    } else {
-      const d = a - b; txt = d === 0 ? `Same as ${prevName}` : `${d > 0 ? '+' : '−'}${Math.abs(d)} vs ${prevName}`; cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
-    }
-    el.textContent = txt; el.className = 'kpi-cmp' + (cls ? ' ' + cls : '');
-  };
+  const counted   = all.filter(countsAsStay);
+  const staying   = counted.map(r => ({ r, n: inPeriod(r) })).filter(x => x.n > 0);
+  const nights    = staying.reduce((s, x) => s + x.n, 0);
+  const revenue   = staying.reduce((s, x) => s + x.n * nightlyOf(x.r), 0);
+  const arrivals  = counted.filter(r => r.arrival_date >= _dashFrom && r.arrival_date <= _dashTo).length;
+  const cancelled = all.filter(r => r.status === 'Cancelled' && inPeriod(r) > 0).length;
+  const roomCount = (rooms || []).length;
+  const occ       = roomCount ? Math.round((nights / (roomCount * periodDays)) * 100) : 0;
+  const adr       = nights ? Math.round(revenue / nights) : 0;
+  const plural    = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-  document.getElementById('kpi-total').textContent       = String(cur.bookings);
-  document.getElementById('kpi-total-sub').textContent   = [cur.arrivals ? plural(cur.arrivals, 'arrival') : 'No arrivals', cur.cancelled ? `${cur.cancelled} cancelled` : ''].filter(Boolean).join(' · ');
-  document.getElementById('kpi-nights').textContent      = String(cur.nights);
-  document.getElementById('kpi-nights-sub').textContent  = `${cur.occ}% occupancy`;
-  document.getElementById('kpi-revenue').textContent     = idrN(cur.revenue);
-  document.getElementById('kpi-revenue-sub').textContent = `ADR IDR ${idrN(cur.adr)}`;
-  cmp('kpi-total-cmp', cur.bookings, prev.bookings);
-  cmp('kpi-nights-cmp', cur.nights, prev.nights);
-  cmp('kpi-revenue-cmp', cur.revenue, prev.revenue, true);
+  document.getElementById('kpi-total').textContent        = String(staying.length).padStart(2, '0');
+  document.getElementById('kpi-active-badge').textContent = arrivals ? plural(arrivals, 'arrival') : '';
+  document.getElementById('kpi-total-sub').textContent    = cancelled ? `${plural(cancelled, 'cancellation')} this month` : 'Bookings staying this month';
+  document.getElementById('kpi-nights').textContent       = String(nights).padStart(2, '0');
+  document.getElementById('kpi-nights-sub').textContent   = `Occupancy ${occ}%`;
+  document.getElementById('kpi-revenue').textContent      = Math.round(revenue).toLocaleString('id-ID');
+  document.getElementById('kpi-revenue-sub').textContent  = `ADR IDR ${adr.toLocaleString('id-ID')}`;
 
   const active = all.filter(r => r.status !== 'Cancelled');
 
@@ -3192,14 +3074,16 @@ async function loadDashboard() {
     .slice(0, 4);
 
   // Next arrival label
-  document.getElementById('dash-next-meta').hidden = !upcoming.length;
-  document.querySelector('.dash-view-all').hidden = !upcoming.length;
-  if (upcoming.length > 0) document.getElementById('dash-next-arrival').textContent = fmtDateLong(upcoming[0].arrival_date);
+  if (upcoming.length > 0) {
+    document.getElementById('dash-next-arrival').textContent = fmtDateLong(upcoming[0].arrival_date);
+  } else {
+    document.getElementById('dash-next-arrival').textContent = 'None scheduled';
+  }
 
   // Render arrival rows
   const list = document.getElementById('dash-arrival-list');
   if (upcoming.length === 0) {
-    list.innerHTML = '<div class="dash-empty"><span>No arrivals booked yet</span><a onclick="showPage(\'reservations\', navBtn(\'reservations\')); startNewBooking(\'reservations\')">New reservation</a></div>';
+    list.innerHTML = '<div class="empty-state">No upcoming arrivals. <a href="#" onclick="showPage(\'reservations\', document.querySelector(\'[onclick*=reservations]\'))" style="color:var(--primary);font-weight:600">Create a booking →</a></div>';
     return;
   }
 
@@ -3231,7 +3115,7 @@ async function loadDashboard() {
           </div>
         </div>
         <div class="arrival-rate">
-          <div class="lbl">Rate per night</div>
+          <div class="lbl">Rate / Night</div>
           <div class="val">IDR ${rateFormatted}</div>
         </div>
         <div class="arrival-chevron"><span class="mso" style="font-size:16px">chevron_right</span></div>
@@ -3244,17 +3128,16 @@ function renderDashSnapshot(all, rooms, T0) {
   const days = [...Array(7)].map((_, i) => isoPlus(T0, i));
   const end = isoPlus(T0, 7);
   const dLbl = d => new Date(d + 'T00:00:00');
-  document.getElementById('dash-snap-range').textContent = `${dLbl(T0).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} – ${dLbl(days[6]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
+  document.getElementById('dash-snap-range').textContent = `Starting today · ${dLbl(T0).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} – ${dLbl(days[6]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
   const el = document.getElementById('dash-snap');
   if (!rooms.length) { el.innerHTML = '<div class="empty-state">Add rooms in Settings to see the calendar.</div>'; return; }
   const stays = all.filter(r => countsAsStay(r) && r.arrival_date < end && r.departure_date > T0);
   const outs = all.filter(r => countsAsStay(r) && r.departure_date >= T0 && r.departure_date < end);
   const occ = days.map(() => 0);
-  const seenCh = new Set();
   const first = r => { const n = String(r.guest_name || 'Guest'); return `<span class="nm-full">${escHtml(n)}</span><span class="nm-first">${escHtml(n.split(' ')[0])}</span>`; };
-  const head = `<div class="snap-cell snap-unit snap-h"><small>Room</small></div>` + days.map((d, i) => {
+  const head = `<div class="snap-cell snap-unit snap-h"><small>Unit</small></div>` + days.map((d, i) => {
     const dt = dLbl(d);
-    return `<div class="snap-cell snap-h${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}"><small>${i === 0 ? '<span class="snap-today-lbl">Today · </span>' : ''}${dt.toLocaleDateString('en-US', { weekday: 'short' })}</small><b><span class="snap-mo">${dt.toLocaleDateString('en-US', { month: 'short' })} </span>${dt.getDate()}</b></div>`;
+    return `<div class="snap-cell snap-h${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}"><small>${i === 0 ? '<span class="snap-today-lbl">Today · </span>' : ''}${dt.toLocaleDateString('en-US', { weekday: 'short' })}</small><b>${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b></div>`;
   }).join('');
   const rows = rooms.map((rm, ri) => {
     const row = ri + 2;
@@ -3265,37 +3148,22 @@ function renderDashSnapshot(all, rooms, T0) {
       for (let i = s; i < e; i++) { taken[i] = true; occ[i]++; }
       const arriving = r.arrival_date >= T0;
       const n = r.room_night || nightsBetween(r.arrival_date, r.departure_date);
-      seenCh.add(r.channel || 'Other');
-      return `<div class="snap-bar ${arriving ? 'arr' : 'occ'}" style="--ch:${channelColor(r.channel)};grid-row:${row};grid-column:${s + 2} / ${e + 2}" onclick="openReservation('${r.id}','dashboard')" title="${escHtml(r.guest_name || '')} · ${fmtShort(r.arrival_date)} – ${fmtShort(r.departure_date)}">
+      return `<div class="snap-bar ${arriving ? 'arr' : 'occ'}" style="grid-row:${row};grid-column:${s + 2} / ${e + 2}" onclick="openReservation('${r.id}','dashboard')" title="${escHtml(r.guest_name || '')} · ${fmtShort(r.arrival_date)} – ${fmtShort(r.departure_date)}">
           <span>${arriving ? '<span class="nm-full">In · </span>' : ''}${first(r)}</span><small>${escHtml(r.channel || '')} · ${n} night${n === 1 ? '' : 's'}</small></div>`;
     }).join('');
     const cells = days.map((d, i) => {
       if (taken[i]) return `<div class="snap-cell${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}" style="grid-row:${row};grid-column:${i + 2}"></div>`;
       const o = outs.find(r => r.room_name === rm.name && r.departure_date === d);
       return `<div class="snap-cell${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}" style="grid-row:${row};grid-column:${i + 2}">${o
-        ? `<span class="snap-out" onclick="openReservation('${o.id}','dashboard')" title="Check-out · ${escHtml(o.guest_name || '')}"><span class="snap-out-lbl">Out</span><span class="snap-out-nm"> · ${first(o)}</span></span>` : '<span class="snap-free">Open</span>'}</div>`;
+        ? `<span class="snap-out" onclick="openReservation('${o.id}','dashboard')"><span class="nm-full">Out · </span><span class="nm-first">Out </span>${first(o)}</span>` : '<span class="snap-free">Open</span>'}</div>`;
     }).join('');
     const desc = String(rm.description || '').split(/\n|\.|,/)[0].trim();
-    return `<div class="snap-cell snap-unit" style="grid-row:${row};grid-column:1"><b class="keytag">${escHtml(rm.name)}</b>${desc ? `<small>${escHtml(desc)}</small>` : ''}</div>${cells}${bars}`;
+    return `<div class="snap-cell snap-unit" style="grid-row:${row};grid-column:1"><b>${escHtml(rm.name)}</b>${desc ? `<small>${escHtml(desc)}</small>` : ''}</div>${cells}${bars}`;
   }).join('');
   const fr = rooms.length + 2;
-  const foot = `<div class="snap-cell snap-unit snap-f" style="grid-row:${fr};grid-column:1"><small class="snap-occ-lbl"><span class="full">Occupancy</span><span class="short">Occ.</span></small></div>` + occ.map((n, i) =>
+  const foot = `<div class="snap-cell snap-unit snap-f" style="grid-row:${fr};grid-column:1"><small>Occupancy</small></div>` + occ.map((n, i) =>
     `<div class="snap-cell snap-f${i === 0 ? ' today' : ''}${i === 6 ? ' last' : ''}" style="grid-row:${fr};grid-column:${i + 2}"><b>${Math.round(n / rooms.length * 100)}%</b></div>`).join('');
   el.innerHTML = head + rows + foot;
-  // Legend: the channels on screen, then arriving / open
-  const chs = [...seenCh].sort((a, b) => a === 'Direct' ? -1 : b === 'Direct' ? 1 : a.localeCompare(b));
-  document.getElementById('dash-snap-legend').innerHTML = chs.map(c => `<span class="snap-leg"><i style="background:${channelColor(c)}"></i>${escHtml(c)}</span>`).join('')
-    + `<span class="snap-leg"><i class="arr"></i>Arriving</span><span class="snap-leg leg-open"><i class="open"></i>Open</span>`;
-}
-
-// One colour per booking channel, from the property's own palette (deep, muted tones that carry white text)
-function channelColor(ch) {
-  const c = String(ch || '').toLowerCase();
-  if (c === 'direct') return '#0f3d2c';
-  if (c.includes('airbnb')) return '#8a3f33';
-  if (c.includes('booking')) return '#1f4166';
-  if (c.includes('expedia')) return '#6b5320';
-  return '#45514b';
 }
 
 function fmtDateLong(d) {
