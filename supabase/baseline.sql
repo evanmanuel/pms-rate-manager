@@ -1321,7 +1321,6 @@ CREATE TRIGGER misc_payment_log AFTER INSERT OR DELETE ON public.reservation_mis
 -- Name: reservation_misc_payments misc_refund_check; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER misc_refund_check BEFORE INSERT ON public.reservation_misc_payments FOR EACH ROW EXECUTE FUNCTION public.misc_refund_check();
 
 
 --
