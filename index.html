@@ -4623,11 +4623,11 @@ async function loadCalendarStatus() {
   try { c = await googleFn('cal-status'); } catch (e) { box.innerHTML = ''; return; }
   const head = `<div class="g-row"><span class="mso" style="color:${c.calendar_on && !c.last_error ? '#065f46' : c.last_error ? '#b42318' : 'var(--secondary)'}">calendar_month</span><div><b>Booking calendar</b>`;
   box.innerHTML = !c.scope_ok
-    ? `${head}<small>Calendar permission not given yet. Click Reconnect above and allow "Google Calendar" to show bookings in the "${escHtml(PROP.name)} Bookings" calendar.</small></div></div>`
+    ? `${head}<small>Calendar permission not given yet. Click Reconnect above and allow "Google Calendar" to show the bookings in a calendar.</small></div></div>`
     : !c.calendar_on
-      ? `${head}<small>Permission given. Turn it on to create the "${escHtml(PROP.name)} Bookings" calendar and add all current and future bookings.</small></div>
+      ? `${head}<small>Permission given. Turn it on to create a bookings calendar and add all current and future bookings.</small></div>
            <div class="g-actions"><button class="btn-primary" id="gcal-btn" onclick="syncCalendarAll()"><span class="mso">event_available</span>Turn on calendar</button></div></div>`
-      : `${head}<small>"${escHtml(PROP.name)} Bookings" updates automatically whenever a booking or payment changes.${c.last_sync_at ? ` Last update ${fmtDateTime(c.last_sync_at)}.` : ''}</small>
+      : `${head}<small>Updates automatically whenever a booking or payment changes.${c.last_sync_at ? ` Last update ${fmtDateTime(c.last_sync_at)}.` : ''}</small>
            ${c.last_error ? `<small style="color:#b42318">Last problem: ${escHtml(c.last_error)}</small>` : ''}</div>
            <div class="g-actions"><button class="btn-ghost" id="gcal-btn" onclick="syncCalendarAll()"><span class="mso">sync</span>Re-sync all</button></div></div>`;
 }
