@@ -2844,6 +2844,10 @@ let _myProps = [];
 const canManage = () => IS_ADMIN || PROP?.role === 'owner';
 const ROLE_LABEL = { admin: 'Main Admin', owner: 'Owner', staff: 'Staff' };
 
+// Opened from a "reset password" email? (read before supabase-js clears it from the address)
+const RESET_LINK = /type=recovery/.test(location.hash);
+const LINK_ERROR = /error_code=/.test(location.hash);
+
 const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   global: { fetch: (url, opt = {}) => {
@@ -2992,10 +2996,16 @@ function enterApp() {
 
 // Check existing session on load
 (async () => {
+  if (LINK_ERROR) {
+    history.replaceState(null, '', location.pathname);
+    document.getElementById('login-error-msg').textContent = 'This link has expired or was already used. Ask for a new one.';
+    document.getElementById('login-error').classList.add('show');
+  }
   if (IS_TEST) document.querySelectorAll('.login-brand h1, #topbar-title-wrap').forEach(h => h.insertAdjacentHTML('beforeend', '<span class="test-tag">TEST</span>'));
   const { data: { session } } = await db.auth.getSession();
   if (session) {
     currentUser = session.user;
+    if (RESET_LINK) return openOwnPassword();
     openPicker(new URLSearchParams(location.search).get('p') || rememberedProperty());
   }
 })();
@@ -3452,11 +3462,27 @@ function openPasswordForm(i) {
   document.getElementById('pw-error').hidden = true;
   document.getElementById('pw-modal').classList.add('show');
 }
-function closePasswordForm() { document.getElementById('pw-modal').classList.remove('show'); document.getElementById('pw-new').value = ''; }
+function closePasswordForm() {
+  document.getElementById('pw-modal').classList.remove('show'); document.getElementById('pw-new').value = '';
+  if (_pwUser?.self) { _pwUser = null; openPicker(); }
+}
+// After a "reset password" email: the person sets their own password
+function openOwnPassword() {
+  _pwUser = { self: true };
+  document.getElementById('pw-who').textContent = `For your own login, ${currentUser.email}. You will use it from now on.`;
+  document.getElementById('pw-error').hidden = true;
+  document.getElementById('pw-modal').classList.add('show');
+}
+async function saveOwnPassword(password) {
+  if (password.length < 8) return 'Use at least 8 characters.';
+  const { error } = await db.auth.updateUser({ password });
+  return error ? error.message : null;
+}
 async function savePassword() {
   const btn = document.getElementById('pw-save'), box = document.getElementById('pw-error');
   btn.disabled = true;
-  const err = await teamFn('password', { user_id: _pwUser.user_id, password: document.getElementById('pw-new').value });
+  const pw = document.getElementById('pw-new').value;
+  const err = _pwUser.self ? await saveOwnPassword(pw) : await teamFn('password', { user_id: _pwUser.user_id, password: pw });
   btn.disabled = false;
   if (err) { box.textContent = err; box.hidden = false; return; }
   closePasswordForm();

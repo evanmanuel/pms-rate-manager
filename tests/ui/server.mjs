@@ -67,6 +67,7 @@ http.createServer(async(req,res)=>{ const url=new URL(req.url,'http://localhost'
   const p=url.pathname, bearer=(req.headers.authorization||'').replace('Bearer ','');
   try{
   if(p==='/auth/v1/token'){const [u]=await q('select id,email from auth.users where lower(email)=lower($1)',[body.email]); if(!u||pw.get(u.email)!==body.password)return send(400,{error_code:'invalid_credentials',msg:'Invalid login credentials'}); await q('update auth.users set last_sign_in_at=now() where id=$1',[u.id]); return send(200,{access_token:jwt(u),token_type:'bearer',expires_in:86400,expires_at:Math.floor(Date.now()/1e3)+86400,refresh_token:'r',user:U(u)});}
+  if(p==='/auth/v1/user'&&req.method==='PUT'){const u=tok.get(bearer);if(!u)return send(401,{msg:'x'});pw.set(u.email,body.password);return send(200,U(u));}
   if(p==='/auth/v1/user'){const u=tok.get(bearer);const alive=u&&(await q('select 1 from auth.users where id=$1',[u.id])).length;return alive?send(200,U(u)):send(401,{msg:'bad token'});}
   if(p==='/auth/v1/logout'){tok.delete(bearer);return send(204)}
   if(p.startsWith('/auth/v1/admin/users')){ if(bearer!==SERVICE)return send(403,{msg:'no'}); const uid=p.split('/')[5];
