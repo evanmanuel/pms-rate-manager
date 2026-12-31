@@ -775,6 +775,7 @@
     .sidebar-brand-text p { text-transform:none; letter-spacing:0; font-size:12px; font-weight:600; line-height:1.25; overflow-wrap:anywhere; }
     .topbar-prop { margin-left:auto; font-size:12px; font-weight:600; color:var(--secondary); max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .test-tag { display:inline-block; margin-left:6px; padding:2px 6px; border-radius:6px; background:#fef3c7; color:#92400e; font-size:10px; font-weight:800; letter-spacing:0; vertical-align:middle; }
+    #dash-snap .empty-state { grid-column:1 / -1; }
     .is-staff .mgr-only { display:none !important; }
     .is-staff .dash-kpi { grid-template-columns:1fr 1fr; }
 
@@ -784,7 +785,8 @@
     .prop-name { font-family:'Manrope',sans-serif; font-size:16px; font-weight:800; color:var(--on-surface); overflow-wrap:anywhere; }
     .prop-name .st-chip { margin-left:8px; vertical-align:2px; }
     .prop-owner { font-size:12px; color:var(--secondary); margin-top:4px; overflow-wrap:anywhere; }
-    .prop-facts { grid-column:1 / -1; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding-top:14px; border-top:1px solid var(--surface-container); }
+    .prop-facts b { overflow-wrap:anywhere; }
+    .prop-facts { grid-column:1 / -1; display:grid; grid-template-columns:repeat(5,1fr); gap:12px; padding-top:14px; border-top:1px solid var(--surface-container); }
     .prop-facts small { display:block; font-size:11px; color:var(--secondary); margin-bottom:2px; }
     .prop-facts b { font-size:13px; font-weight:600; }
     .prop-btns { display:flex; gap:8px; }
@@ -2597,23 +2599,18 @@
         <div class="page-header"><div class="page-header-text"><h2>Settings</h2><p>Property profile, team, invoice bank details, rooms and channels</p></div></div>
         <div class="section" id="google-section" style="display:none">
           <div class="section-label">Google Account</div>
-          <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Used to store booking documents and invoices in Google Drive (folder "Reservation") and to send guest confirmation and cancellation emails.</p>
+          <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">This property's own Google account. It stores documents, invoices and backups, sends guest emails and shows the bookings calendar. Only you see this section.</p>
           <div id="google-status"><div class="empty-state" style="padding:12px">Checking…</div></div>
           <div id="gcal-box" style="margin-top:14px"></div>
         </div>
         <div class="section" id="backup-section" style="display:none">
           <div class="section-label">Backup</div>
-          <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Saves a copy to Google Drive in the folder "PMS Backup". Run it when nobody else is using the PMS.</p>
+          <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Saves this property's data to its own Google Drive, in the folder "PMS Backup". Run it weekly, when nobody else is using the PMS.</p>
           <div class="bk-grid">
             <div class="bk-item">
               <div class="bk-head"><span class="mso">database</span><div><b>Database</b><small>All bookings, history and settings, as Excel + JSON</small></div></div>
-              <button class="btn-primary" id="bk-db-btn" onclick="runBackup('db')"><span class="mso">backup</span>Backup Database</button>
+              <button class="btn-primary" id="bk-db-btn" onclick="runBackup()"><span class="mso">backup</span>Backup Database</button>
               <div class="bk-last" id="bk-db-last">Loading…</div>
-            </div>
-            <div class="bk-item">
-              <div class="bk-head"><span class="mso">code</span><div><b>Website</b><small>The current app code from GitHub, as a ZIP</small></div></div>
-              <button class="btn-primary" id="bk-web-btn" onclick="runBackup('web')"><span class="mso">backup</span>Backup Website</button>
-              <div class="bk-last" id="bk-web-last">Loading…</div>
             </div>
           </div>
         </div>
@@ -2825,8 +2822,8 @@ async function doLogin() {
 
   document.getElementById('login-password').value = '';
   currentUser = data.user;
-  rememberProperty(null);   // signing in always starts at the property list
-  openPicker();
+  rememberProperty(null);   // signing in always starts at the property list (except a calendar link to one booking)
+  openPicker(new URLSearchParams(location.search).get('p'));
 }
 
 async function doLogout() {
@@ -2930,7 +2927,7 @@ function enterApp() {
   const { data: { session } } = await db.auth.getSession();
   if (session) {
     currentUser = session.user;
-    openPicker(rememberedProperty());
+    openPicker(new URLSearchParams(location.search).get('p') || rememberedProperty());
   }
 })();
 
@@ -3125,7 +3122,7 @@ function escHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 const PROP_STATUS = {
-  setup:     { label: 'Setup',       cls: 'warn', note: 'Only the owner and you can open it, to prepare rooms, bank details and Google.' },
+  setup:     { label: 'Setup',       cls: 'warn', note: 'Only the owner and you can open it. Connect its Google account in Settings before changing this.' },
   trial:     { label: 'Trial',       cls: 'good', note: 'Everything works, for owner and staff.' },
   active:    { label: 'Active',      cls: 'good', note: 'Everything works, for owner and staff.' },
   grace:     { label: 'Payment due', cls: 'warn', note: 'Everything still works while you wait for the payment.' },
@@ -3150,6 +3147,7 @@ async function loadProperties() {
         <div><small>Rooms</small><b>${p.rooms} of ${p.max_rooms}</b></div>
         <div><small>Added</small><b>${day(p.created_at)}</b></div>
         <div><small>Last activity</small><b>${day(p.last_activity) || 'None yet'}</b></div>
+        <div><small>Google</small><b>${p.google ? escHtml(p.google) : 'Not connected'}</b></div>
         <div><small>Last backup</small><b>${day(p.last_backup) || 'None yet'}</b></div>
       </div></div>`;
   }).join('') : '<div class="empty-state">No properties yet.</div>';
@@ -3164,6 +3162,7 @@ function openPropertyForm(id) {
   const st = document.getElementById('pf-status');
   st.innerHTML = Object.entries(PROP_STATUS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
   st.value = p.status;
+  st.disabled = !id;   // a new property always starts in Setup
   st.onchange = () => { document.getElementById('pf-status-note').textContent = PROP_STATUS[st.value].note; };
   st.onchange();
   document.getElementById('pf-error').hidden = true;
@@ -6166,19 +6165,17 @@ async function loadBackupInfo() {
   const v = data?.value || {};
   const line = e => e ? `Last backup: <b>${escHtml(fmtDateTime(e.at))}</b> by ${escHtml(e.by || '')}<br><a href="https://drive.google.com/drive/folders/${encodeURIComponent(e.folder_id)}" target="_blank" rel="noopener">Open “${escHtml(e.folder_name)}” in Drive ↗</a>` : 'No backup yet.';
   document.getElementById('bk-db-last').innerHTML = line(v.database);
-  document.getElementById('bk-web-last').innerHTML = line(v.website);
 }
-async function runBackup(kind) {
-  const isDb = kind === 'db';
-  const ok = await showModal(isDb ? 'Backup Database' : 'Backup Website',
-    `${isDb ? 'Save a copy of the whole database' : 'Save a copy of the current website version'} to Google Drive (folder "PMS Backup")?\n\nBefore you start, make sure nobody else is using the PMS, so the backup captures everything.`,
+async function runBackup() {
+  const ok = await showModal('Back up ' + PROP.name,
+    `Save a copy of this property's data to its Google Drive (folder "PMS Backup")?\n\nBefore you start, make sure nobody else is using the PMS, so the backup captures everything.`,
     'Start Backup', 'btn-primary');
   if (!ok) return;
-  const btn = document.getElementById(isDb ? 'bk-db-btn' : 'bk-web-btn');
+  const btn = document.getElementById('bk-db-btn');
   const label = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<span class="mso">hourglass_top</span>Backing up…';
   try {
-    const r = await googleFn(isDb ? 'backup-db' : 'backup-web');
+    const r = await googleFn('backup-db');
     showToast(`Backup saved: ${r.folder_name} ✓`);
   } catch (e) {
     showToast('Backup failed: ' + e.message);
