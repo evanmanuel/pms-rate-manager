@@ -42,8 +42,9 @@ async function rest(req,url,body){
   }catch(e){await c.query('rollback').catch(()=>{});return [e.code==='42501'?403:400,{code:e.code||'X',message:e.message,details:null,hint:null}]}finally{c.release()} }
 // the real edge function, run unchanged except its import line and Deno globals
 let fn; globalThis.Deno={env:{get:k=>({SUPABASE_URL:`http://localhost:${PORT}`,SUPABASE_SERVICE_ROLE_KEY:SERVICE})[k]},serve:h=>{fn=h}};
-fs.writeFileSync('/home/claude/dev/fn.ts',fs.readFileSync(REPO+'/supabase/functions/admin-users/index.ts','utf8').replace('npm:@supabase/supabase-js@2','@supabase/supabase-js')); await import('./fn.ts');
-http.createServer(async(req,res)=>{ const url=new URL(req.url,'http://localhost'); let raw=''; for await(const d of req)raw+=d; let body; try{body=raw?JSON.parse(raw):undefined}catch{}
+fs.writeFileSync('/home/claude/dev/fn.ts',fs.readFileSync(REPO+'/supabase/functions/admin-users/index.ts','utf8').replace('npm:@supabase/supabase-js@2','@supabase/supabase-js')); await import('./fn.ts'); const teamFn=fn;
+fs.writeFileSync('/home/claude/dev/gfn.ts',fs.readFileSync(REPO+'/supabase/functions/google/index.ts','utf8').replace('npm:@supabase/supabase-js@2','@supabase/supabase-js').replace('npm:xlsx@0.18.5','xlsx')); await import('./gfn.ts'); const googleFn=fn; const files=new Map();
+http.createServer(async(req,res)=>{ const url=new URL(req.url,'http://localhost'); const ch=[]; for await(const d of req)ch.push(d); const buf=Buffer.concat(ch), raw=buf.toString(); let body; try{body=raw?JSON.parse(raw):undefined}catch{}
   const H={'access-control-allow-origin':'*','access-control-allow-headers':req.headers['access-control-request-headers']||'*','access-control-allow-methods':'*','access-control-expose-headers':'*'};
   const send=(s,b,h={})=>{res.writeHead(s,{...H,'content-type':'application/json',...h});res.end(req.method==='HEAD'?'':b===undefined?'':JSON.stringify(b))};
   if(req.method==='OPTIONS'){res.writeHead(204,H);return res.end()}
@@ -56,8 +57,13 @@ http.createServer(async(req,res)=>{ const url=new URL(req.url,'http://localhost'
     if(req.method==='POST'){const u={id:crypto.randomUUID(),email:body.email};await q('insert into auth.users(id,email) values($1,$2)',[u.id,u.email]);pw.set(u.email,body.password);return send(200,U(u));}
     const [u]=await q('select id,email from auth.users where id=$1',[uid]); if(!u)return send(404,{msg:'User not found'});
     if(req.method==='GET')return send(200,U(u)); if(req.method==='PUT'){pw.set(u.email,body.password);return send(200,U(u));} if(req.method==='DELETE'){await q('delete from auth.users where id=$1',[uid]);return send(200,{});} }
-  if(p==='/functions/v1/admin-users'){const r=await fn(new Request('http://x/',{method:'POST',headers:{Authorization:req.headers.authorization||''},body:raw}));return send(r.status,await r.json());}
-  if(p==='/functions/v1/google')return send(400,{error:'Google comes in step 5'});
+  if(p==='/functions/v1/admin-users'){const r=await teamFn(new Request('http://x/',{method:'POST',headers:{Authorization:req.headers.authorization||''},body:raw}));return send(r.status,await r.json());}
+  if(p==='/functions/v1/google'){const r=await googleFn(new Request('http://x/',{method:'POST',headers:{Authorization:req.headers.authorization||'','content-type':req.headers['content-type']||''},body:buf}));return send(r.status,await r.json().catch(()=>({})));}
+  if(p.startsWith('/storage/v1/object/public/')){const f=files.get(decodeURIComponent(p.split('/public/')[1]));if(!f)return send(404,{});res.writeHead(200,{...H,'content-type':'image/png'});return res.end(f);}
+  if(p.startsWith('/storage/v1/object/')){const u=tok.get(bearer),key=decodeURIComponent(p.split('/object/')[1]),c=await pool.connect(); try{await c.query('begin');await c.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:u?.id,role:u?'authenticated':'anon'})]);await c.query('set local role '+(u?'authenticated':'anon'));
+    if(req.method==='POST'){const a=buf.indexOf(Buffer.from([0x89,0x50,0x4e,0x47])),z=buf.indexOf('IEND');if(a<0)throw new Error('mime type not supported');await c.query('insert into storage.objects(bucket_id,name) values($1,$2)',[key.split('/')[0],key.slice(key.indexOf('/')+1)]);files.set(key,buf.subarray(a,z+8));await c.query('commit');return send(200,{Key:key,Id:'x'});}
+    if(req.method==='DELETE'){for(const x of body.prefixes){const d=await c.query('delete from storage.objects where bucket_id=$1 and name=$2',[key,x]);if(d.rowCount)files.delete(key+'/'+x);}await c.query('commit');return send(200,[]);}
+  }catch(e){await c.query('rollback');return send(400,{statusCode:'403',error:'Unauthorized',message:e.message})}finally{c.release()}}
   if(p.startsWith('/rest/v1/')){const[s,b,h]=await rest(req,url,body);return send(s,b,h);}
   if(p==='/__seed'){pw.set(body.email,body.password);return send(200,{});}
   if(p.endsWith('/')||p.endsWith('.html')){res.writeHead(200,{'content-type':'text/html'});return res.end(fs.readFileSync(REPO+'/index.html','utf8').replace(/https:\/\/tbbfjvchtuchrahikwdp\.supabase\.co/,`http://localhost:${PORT}`));}

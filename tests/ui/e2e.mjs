@@ -9,6 +9,7 @@ const f=n=>fs.readFileSync('node_modules/'+n);
 async function open(phone){ const c=await br.newContext(phone?{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}:{viewport:{width:1360,height:850}}); const p=await c.newPage();
   p.errs=[]; p.on('pageerror',e=>p.errs.push(e.message)); 
   await c.route(/^https:\/\//,r=>{const u=r.request().url(); if(u.includes('supabase-js'))return r.fulfill({contentType:'text/javascript',body:f('@supabase/supabase-js/dist/umd/supabase.js')});
+    if(u.includes('html2canvas'))return r.fulfill({contentType:'text/javascript',body:f('html2canvas/dist/html2canvas.min.js')}); if(u.includes('jspdf'))return r.fulfill({contentType:'text/javascript',body:f('jspdf/dist/jspdf.umd.min.js')});
     if(u.includes('Material'))return r.fulfill({contentType:'text/css',body:`@font-face{font-family:'Material Symbols Outlined';src:url(https://x/ms.woff2)}.material-symbols-outlined{font-family:'Material Symbols Outlined'}`});
     if(u.includes('family=Manrope'))return r.fulfill({contentType:'text/css',body:`@font-face{font-family:Manrope;font-weight:200 800;src:url(https://x/mr.woff2)}@font-face{font-family:Inter;font-weight:100 900;src:url(https://x/in.woff2)}`});
     const h={'access-control-allow-origin':'*'}; if(u.endsWith('ms.woff2'))return r.fulfill({headers:h,body:f('material-symbols/material-symbols-outlined.woff2')}); if(u.endsWith('mr.woff2'))return r.fulfill({headers:h,body:f('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')}); if(u.endsWith('in.woff2'))return r.fulfill({headers:h,body:f('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')}); return r.abort();});
@@ -61,10 +62,30 @@ await db.query("insert into property_members select $1,id,email,'staff' from aut
 ok('owner: password of shared staff',(await call(o,{action:'password',property_id:A,user_id:await uid('staff.a@t.id'),password:PW})).includes('another property')); await db.query("delete from property_members where property_id=$1 and email='staff.a@t.id'",[V]);
 ok('no property id',(await call(o,{action:'add',email:'x@t.id',password:PW}))!=='OK');
 
+// Property profile, logo, invoice, email, WhatsApp
+await nav(o,'todo'); ok('todo asks to complete profile',(await o.innerText('#page-todo')).includes('Property profile is not complete')); await nav(o,'settings');
+ok('name locked',await o.isDisabled('#pp-name')); await o.fill('#pp-map','javascript:alert(1)'); await o.click('#pp-save'); ok('bad map link refused',(await o.textContent('#pp-error')).includes('https://'));
+ok('database refuses bad link too',(await o.evaluate(async()=>(await db.from('properties').update({map_url:'javascript:alert(1)'}).eq('id',PROP.id)).error?.code))==='23514');
+await o.fill('#pp-map',''); await o.fill('#pp-phone','abc'); await o.click('#pp-save'); ok('bad phone refused',(await o.textContent('#pp-error')).includes('WhatsApp'));
+await o.fill('#pp-tagline','Quiet <b>rooms</b>'); await o.fill('#pp-address','Jl. Contoh 1, Ungasan, Bali'); await o.fill('#pp-phone','0812 3456 7890'); await o.fill('#pp-email','stay@villa.id'); await o.fill('#pp-map','https://maps.app.goo.gl/abc'); await o.fill('#pp-arrival','Parking: In front\nBring a jacket'); await o.click('#pp-save'); await wait(o); ok('profile saved',(await toast(o)).includes('Profile saved'),await toast(o));
+await o.setInputFiles('#pp-logo-file',{name:'l.png',mimeType:'image/png',buffer:fs.readFileSync('/home/claude/pms-rate-manager/email-logo.png')}); await wait(o,1200); ok('logo saved',(await toast(o)).includes('Logo saved'),await toast(o)); const l1=await one('select logo_url from properties where id=$1',[A]);
+await o.setInputFiles('#pp-logo-file',{name:'l.png',mimeType:'image/png',buffer:fs.readFileSync('/home/claude/pms-rate-manager/email-logo.png')}); await wait(o,1200); ok('old logo removed',(await one('select count(*)::int from storage.objects'))===1&&(await fetch(l1)).status===404);
+await o.setInputFiles('#pp-logo-file',{name:'x.png',mimeType:'image/png',buffer:Buffer.from('hello')}); await wait(o); ok('not a picture',(await toast(o)).includes('cannot be read'));
+const put=(p,path)=>p.evaluate(async path=>(await db.storage.from('logos').upload(path,new Blob([new Uint8Array([0x89,0x50,0x4e,0x47,1,2,73,69,78,68,1,1,1,1])],{type:'image/png'}))).error?.message||'OK',path);
+ok('logo into other property',(await put(o,V+'/logo-1.png'))!=='OK'); ok('logo to odd path',(await put(o,'x.png'))!=='OK'); await o.locator('#profile-section').screenshot({path:'/tmp/s_profile.png'});
+await db.query("update reservations set guest_email='g@x.id', guest_phone='0811111111'"); const RA=await one('select id from reservations where property_id=$1',[A]), RV=await one('select id from reservations where property_id=$1',[V]);
+await o.evaluate(id=>openReservation(id,'dashboard'),RA); await wait(o,1000); await o.evaluate(()=>generateInvoice()); await wait(o,4000); const inv=await o.$('#inv-preview img'); ok('invoice made',!!inv,await o.textContent('#inv-status')); if(inv)fs.writeFileSync('/tmp/s_inv.jpg',Buffer.from((await inv.getAttribute('src')).split(',')[1],'base64')); await o.evaluate(()=>closeInvoice());
+const mail=(p,id,kind)=>p.evaluate(async([id,kind])=>googleFn('email-preview',{reservation_id:id,kind}),[id,kind]); const ma=await mail(o,RA,'confirmation');
+ok('email uses profile',['stay@villa.id','wa.me/6281234567890','Jl. Contoh 1','maps.app.goo.gl/abc','<strong>Parking:</strong> In front','Bring a jacket','logos/'].every(x=>ma.html.includes(x))); ok('email text is safe',ma.html.includes('Quiet &lt;b&gt;')&&!ma.html.includes('<b>rooms')); fs.writeFileSync('/tmp/mail_a.html',ma.html);
+const mv=await mail(a,RV,'confirmation'); fs.writeFileSync('/tmp/mail_v.html',mv.html); ok('empty profile: nothing of Evansen or blank links',!/Evansen|Gang Palapa|8777833|undefined|null|href=""|wa\.me/.test(mv.html+mv.subject)&&mv.subject.includes('Villa Dua'));
+for(const [n,h] of [['a',ma.html],['v',mv.html]]){const pg=await (await br.newContext({viewport:{width:680,height:900}})).newPage(); await pg.setContent(h); await pg.waitForTimeout(500); await pg.screenshot({path:`/tmp/s_mail_${n}.png`,fullPage:true});}
+await db.query("update reservations set status='No-show',arrival_date=current_date-1 where id=$1",[RV]); const wt=await a.evaluate(async()=>{const t=await buildTodos();return decodeURIComponent(t.visible.flatMap(i=>i.actions).find(x=>x.cls==='wa')?.href||'')}); ok('WhatsApp uses property name',wt.includes('this is Villa Dua'),wt); await db.query("update reservations set status='New Reservation',arrival_date=current_date where id=$1",[RV]);
+
 // Staff on a phone
 const s=await open(true); await login(s,'staff.a@t.id'); await shot(s,'m_picker'); await s.click('.picker-item'); await wait(s,1200); await shot(s,'m_dash');
 ok('staff menu',(await menu(s))==='Dashboard,To Do,Reservations,Calendar',await menu(s)); ok('staff no revenue',!(await vis(s,'#kpi-revenue')));
 for(const pg of ['report','finance','settings','admin']){await s.evaluate(x=>showPage(x),pg);ok('staff blocked '+pg,await vis(s,'#page-dashboard.active'));}
+ok('staff cannot save profile',(await s.evaluate(()=>updateProfile({tagline:'x'})))!==null); ok('staff cannot add logo',(await put(s,A+'/logo-9.png'))!=='OK');
 ok('staff cannot manage team',(await call(s,{action:'add',property_id:A,email:'x@t.id',password:PW})).includes('cannot manage'));
 await s.evaluate(()=>{mdockShow();mdockGo('__account')}); await wait(s); await shot(s,'m_account'); ok('phone switch button',await vis(s,'#mdock-account button:has-text("Switch property")'));
 await s.click('#mdock-account button:has-text("Switch property")'); await wait(s,1200); ok('switch goes to picker',await vis(s,'#picker-page'));

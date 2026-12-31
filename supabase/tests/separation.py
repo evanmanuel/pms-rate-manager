@@ -88,8 +88,8 @@ check('staff to owner', as_('staffA', A, "update property_members set role='owne
 check('make myself admin', as_('ownerA', A, f"insert into platform_admins values('{U['ownerA']}')"), 'ERR')
 for col, v in [('max_rooms','99'),('status',"'active'"),('name',"'x'")]:
     check(f'owner changes {col}', as_('ownerA', A, f'update properties set {col}={v}'), 'ERR')
-check('owner edits profile only own', as_('ownerA', A, "with u as (update properties set phone='1' returning id) select string_agg(id::text,',') from u"), A)
-check('staff cannot edit profile', as_('staffA', A, "with u as (update properties set phone='1' returning id) select count(*) from u"), 0)
+check('owner edits profile only own', as_('ownerA', A, "with u as (update properties set phone='08123456789' returning id) select string_agg(id::text,',') from u"), A)
+check('staff cannot edit profile', as_('staffA', A, "with u as (update properties set phone='08123456789' returning id) select count(*) from u"), 0)
 check('no new property', as_('ownerA', A, "insert into properties(name) values('x')"), 'ERR')
 check('run no-show for others', as_('ownerA', A, "select cal_sync_notify(gen_random_uuid(),gen_random_uuid())"), 'ERR')
 
