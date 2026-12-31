@@ -86,7 +86,7 @@ begin
   select exists (select 1 from rooms) or exists (select 1 from reservations) into has_data;
   if has_data and not exists (select 1 from properties) then
     insert into properties (name, status, max_rooms, address, phone, email, tagline, map_url)
-    values ('Evansen Co Living', 'active', 15, 'Gang Palapa Jl. Nusa Dua, Ungasan, Badung, Bali 80361', '6287778332828',
+    values ('Evansen Co Living', 'active', 15, 'Gang Palapa Jl. Nusa Dua, Ungasan, Badung, Bali 80361', '0877 7833 2828',
             'evansen.coliving@gmail.com', 'your safest haven after a long day', 'https://maps.app.goo.gl/JRCRdbyF3VHVRysS8');
   end if;
   select id into pid from properties order by created_at limit 1;
