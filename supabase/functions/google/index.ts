@@ -396,7 +396,7 @@ async function buildEmail(reservationId: string, kind: Kind) {
     '', ...(g.waUrl ? [`WhatsApp: ${g.waUrl}`] : []), ...(g.email ? [`Email: ${g.email}`] : []), '', BRAND,
   ].join('\n');
 
-  return { reservation: r, to, subject, html, text, from, brand: BRAND, replyTo: g.email };
+  return { reservation: r, to, subject, html, text, from, brand: BRAND, replyTo: g.email, logo: g.logo };
 }
 
 function b64(bytes: Uint8Array) {
@@ -406,8 +406,25 @@ function b64(bytes: Uint8Array) {
 }
 const wrap76 = (s: string) => s.replace(/.{1,76}/g, '$&\r\n');
 
-type Mail = { to: string; subject: string; html: string; text: string; from: string; brand: string; replyTo: string };
-async function sendGmail(at: string, { to, subject, html, text, from, brand, replyTo }: Mail) {
+type Mail = { to: string; subject: string; html: string; text: string; from: string; brand: string; replyTo: string; logo: string };
+
+// The logo travels inside the email, so it shows even when the mail app doesn't load pictures from the internet.
+// Only our own logo addresses are fetched; if that fails, the email keeps the link.
+async function logoFile(url: string) {
+  if (![`${SUPABASE_URL}/storage/v1/object/public/logos/`, 'https://evanmanuel.github.io/pms-rate-manager/'].some(x => url.startsWith(x))) return null;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    return r.ok && png && bytes.length <= 600 * 1024 ? bytes : null;
+  } catch (_) { return null; }
+}
+
+async function sendGmail(at: string, { to, subject, html, text, from, brand, replyTo, logo }: Mail) {
+  const file = logo ? await logoFile(logo) : null;
+  const inner = 'eclr' + crypto.randomUUID().replace(/-/g, ''), cid = `logo-${crypto.randomUUID()}@evansen-pms`;
+  const page = file ? html.replace(`src="${esc(logo)}"`, `src="cid:${cid}"`) : html;
+  const htmlPart = ['Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap76(b64(enc.encode(page)))];
   const boundary = 'ecl' + crypto.randomUUID().replace(/-/g, '');
   const mime = [
     `From: =?UTF-8?B?${b64(enc.encode(brand))}?= <${from}>`,
@@ -418,7 +435,14 @@ async function sendGmail(at: string, { to, subject, html, text, from, brand, rep
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     '',
     `--${boundary}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap76(b64(enc.encode(text))),
-    `--${boundary}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap76(b64(enc.encode(html))),
+    `--${boundary}`,
+    ...(file ? [
+      `Content-Type: multipart/related; type="text/html"; boundary="${inner}"`, '',
+      `--${inner}`, ...htmlPart,
+      `--${inner}`, 'Content-Type: image/png; name="logo.png"', 'Content-Transfer-Encoding: base64', `Content-ID: <${cid}>`,
+      'Content-Disposition: inline; filename="logo.png"', '', wrap76(b64(file)),
+      `--${inner}--`,
+    ] : htmlPart),
     `--${boundary}--`, '',
   ].join('\r\n');
   const raw = b64(enc.encode(mime)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
