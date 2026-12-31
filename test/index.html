@@ -805,12 +805,24 @@
     .pf-field input, .pf-field select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--surface-container-highest); border-radius:10px; background:#fff; font-family:'Inter',sans-serif; font-size:14px; color:var(--on-surface); outline:none; }
     .pf-field input:focus, .pf-field select:focus { border-color:var(--vibrant); }
     .pf-field small { font-size:12px; color:var(--secondary); line-height:1.4; }
+    .pf-field textarea { width:100%; padding:10px 12px; border:1px solid var(--surface-container-highest); border-radius:10px; background:#fff; font-family:'Inter',sans-serif; font-size:14px; line-height:1.5; color:var(--on-surface); outline:none; resize:vertical; }
+    .pf-field textarea:focus { border-color:var(--vibrant); }
+    .pf-field input:disabled { background:var(--surface-container-low); color:var(--secondary); }
+    .pp-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+    .pp-wide { grid-column:1 / -1; }
+    .pp-logo { display:flex; align-items:center; gap:16px; margin-bottom:18px; }
+    .pp-logo b { display:block; font-size:14px; font-weight:600; }
+    .pp-logo small { font-size:12px; color:var(--secondary); }
+    .pp-logo-box { width:84px; height:84px; flex-shrink:0; border-radius:14px; border:1px solid var(--surface-container-highest); display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff; color:var(--secondary); }
+    .pp-logo-box img { width:100%; height:100%; object-fit:contain; }
+    .pp-logo-btns { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
     .pf-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
     .pf-error { margin-top:14px; padding:10px 12px; border-radius:10px; background:#fee2e2; color:#991b1b; font-size:13px; }
     @media (max-width:768px) {
       #prop-modal, #pw-modal { padding:16px; }
       #prop-modal .modal, #pw-modal .modal { padding:24px 20px; }
-      .pf-field input, .pf-field select, #picker-search { font-size:16px; }
+      .pf-field input, .pf-field select, .pf-field textarea, #picker-search { font-size:16px; }
+      .pp-grid { grid-template-columns:1fr; }
       .prop-card { grid-template-columns:1fr; padding:16px; }
       .prop-facts { grid-template-columns:1fr 1fr; }
       .prop-btns > * { flex:1; justify-content:center; }
@@ -2582,7 +2594,7 @@
     <!-- SETTINGS -->
     <div class="page" id="page-settings">
       <div class="page-wrap">
-        <div class="page-header"><div class="page-header-text"><h2>Settings</h2><p>Team, invoice bank details, rooms and channels</p></div></div>
+        <div class="page-header"><div class="page-header-text"><h2>Settings</h2><p>Property profile, team, invoice bank details, rooms and channels</p></div></div>
         <div class="section" id="google-section" style="display:none">
           <div class="section-label">Google Account</div>
           <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Used to store booking documents and invoices in Google Drive (folder "Reservation") and to send guest confirmation and cancellation emails.</p>
@@ -2604,6 +2616,27 @@
               <div class="bk-last" id="bk-web-last">Loading…</div>
             </div>
           </div>
+        </div>
+        <div class="section" id="profile-section">
+          <div class="section-label">Property Profile</div>
+          <p class="sec-note">Guests see this on invoices, emails and WhatsApp messages. Empty fields are left out.</p>
+          <div class="pp-logo">
+            <div class="pp-logo-box" id="pp-logo-box"></div>
+            <div><b>Logo</b><small>PNG or JPG. A square picture looks best.</small>
+              <div class="pp-logo-btns"><button class="btn-ghost" id="pp-logo-btn" onclick="document.getElementById('pp-logo-file').click()">Choose logo</button><button class="btn-ghost" id="pp-logo-del" onclick="removeLogo()" hidden>Remove</button></div>
+              <input type="file" id="pp-logo-file" accept="image/png,image/jpeg,image/webp" hidden onchange="uploadLogo(this)"></div>
+          </div>
+          <div class="pp-grid">
+            <div class="pf-field"><label for="pp-name">Property name</label><input id="pp-name" type="text" disabled><small id="pp-name-note"></small></div>
+            <div class="pf-field"><label for="pp-tagline">Tagline</label><input id="pp-tagline" type="text" maxlength="80" placeholder="Optional"></div>
+            <div class="pf-field pp-wide"><label for="pp-address">Address</label><input id="pp-address" type="text" maxlength="200" placeholder="Street, area, city, postcode"></div>
+            <div class="pf-field"><label for="pp-phone">WhatsApp number</label><input id="pp-phone" type="tel" maxlength="25" placeholder="0812 3456 7890"></div>
+            <div class="pf-field"><label for="pp-email">Email for guests</label><input id="pp-email" type="email" maxlength="120" placeholder="hello@example.com"></div>
+            <div class="pf-field pp-wide"><label for="pp-map">Google Maps link</label><input id="pp-map" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"></div>
+            <div class="pf-field pp-wide"><label for="pp-arrival">Arrival information</label><textarea id="pp-arrival" rows="3" maxlength="800" placeholder="Wi-Fi: Free in all rooms&#10;Parking: Motorbike parking in front"></textarea><small>Shown in the confirmation email. One item per line; the words before the colon are bold.</small></div>
+          </div>
+          <div class="pf-error" id="pp-error" hidden></div>
+          <div class="bank-actions"><button class="btn-primary" id="pp-save" onclick="saveProfile()">Save Profile</button></div>
         </div>
         <div class="section" id="team-section">
           <div class="section-label">Team</div>
@@ -3038,7 +3071,7 @@ function showPage(page, btn) {
   else refreshTodoBadge();
   if (page === 'report' || page === 'finance') { rpSection(page === 'finance' ? 'fin' : 'perf'); loadReport(); }
   if (page === 'reservations') { showScreen('res-summary'); loadResSummary(); }
-  if (page === 'settings')     { loadTeam(); loadChannels(); loadRooms(); loadGoogleStatus(); loadBankSettings(); loadBackupInfo(); }
+  if (page === 'settings')     { loadProfile(); loadTeam(); loadChannels(); loadRooms(); loadGoogleStatus(); loadBankSettings(); loadBackupInfo(); }
   if (page === 'admin')        loadProperties();
   if (page === 'calendar')     loadAvailability();
 }
@@ -4380,11 +4413,11 @@ async function loadCalendarStatus() {
   try { c = await googleFn('cal-status'); } catch (e) { box.innerHTML = ''; return; }
   const head = `<div class="g-row"><span class="mso" style="color:${c.calendar_on && !c.last_error ? '#065f46' : c.last_error ? '#b42318' : 'var(--secondary)'}">calendar_month</span><div><b>Booking calendar</b>`;
   box.innerHTML = !c.scope_ok
-    ? `${head}<small>Calendar permission not given yet. Click Reconnect above and allow "Google Calendar" to show bookings in the "Evansen Bookings" calendar.</small></div></div>`
+    ? `${head}<small>Calendar permission not given yet. Click Reconnect above and allow "Google Calendar" to show bookings in the "${escHtml(PROP.name)} Bookings" calendar.</small></div></div>`
     : !c.calendar_on
-      ? `${head}<small>Permission given. Turn it on to create the "Evansen Bookings" calendar and add all current and future bookings.</small></div>
+      ? `${head}<small>Permission given. Turn it on to create the "${escHtml(PROP.name)} Bookings" calendar and add all current and future bookings.</small></div>
            <div class="g-actions"><button class="btn-primary" id="gcal-btn" onclick="syncCalendarAll()"><span class="mso">event_available</span>Turn on calendar</button></div></div>`
-      : `${head}<small>"Evansen Bookings" updates automatically whenever a booking or payment changes.${c.last_sync_at ? ` Last update ${fmtDateTime(c.last_sync_at)}.` : ''}</small>
+      : `${head}<small>"${escHtml(PROP.name)} Bookings" updates automatically whenever a booking or payment changes.${c.last_sync_at ? ` Last update ${fmtDateTime(c.last_sync_at)}.` : ''}</small>
            ${c.last_error ? `<small style="color:#b42318">Last problem: ${escHtml(c.last_error)}</small>` : ''}</div>
            <div class="g-actions"><button class="btn-ghost" id="gcal-btn" onclick="syncCalendarAll()"><span class="mso">sync</span>Re-sync all</button></div></div>`;
 }
@@ -4938,6 +4971,78 @@ function renderReservationDetail() {
 }
 
 /* ══════════════════════════════════════════════════════════
+   PROPERTY PROFILE (Settings) — what guests see
+══════════════════════════════════════════════════════════ */
+const PROFILE_FIELDS = { tagline: 'pp-tagline', address: 'pp-address', phone: 'pp-phone', email: 'pp-email', map_url: 'pp-map', arrival_info: 'pp-arrival' };
+function loadProfile() {
+  document.getElementById('pp-name').value = PROP.name;
+  document.getElementById('pp-name-note').textContent = IS_ADMIN ? 'Change it on the Admin page.' : 'Ask Evansen PMS to change it.';
+  for (const [k, id] of Object.entries(PROFILE_FIELDS)) document.getElementById(id).value = PROP[k] || '';
+  document.getElementById('pp-error').hidden = true;
+  renderLogo();
+}
+function renderLogo() {
+  document.getElementById('pp-logo-box').innerHTML = PROP.logo_url ? `<img src="${escHtml(PROP.logo_url)}" alt="Logo">` : '<span class="mso">image</span>';
+  document.getElementById('pp-logo-btn').textContent = PROP.logo_url ? 'Change logo' : 'Choose logo';
+  document.getElementById('pp-logo-del').hidden = !PROP.logo_url;
+}
+// Saves, then keeps the open property up to date so the next invoice or message uses it
+async function updateProfile(v) {
+  const { data, error } = await db.from('properties').update(v).eq('id', PROP.id).select('id');
+  if (error) return error.message;
+  if (!data.length) return 'This property is view only, so changes are not saved.';
+  Object.assign(PROP, v);
+  return null;
+}
+async function saveProfile() {
+  const box = document.getElementById('pp-error'), btn = document.getElementById('pp-save');
+  const fail = m => { box.textContent = m; box.hidden = false; };
+  box.hidden = true;
+  const v = {};
+  for (const [k, id] of Object.entries(PROFILE_FIELDS)) v[k] = document.getElementById(id).value.trim() || null;
+  if (v.phone && (!/^[0-9+() -]{8,25}$/.test(v.phone) || waNumber(v.phone).length < 9)) return fail('The WhatsApp number does not look right. Use numbers only, for example 0812 3456 7890.');
+  if (v.email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(v.email)) return fail('The email address does not look right.');
+  if (v.map_url && !/^https:\/\/[^\s"<>]+$/.test(v.map_url)) return fail('The Google Maps link must start with https://. In Google Maps, use Share, then Copy link.');
+  btn.disabled = true;
+  const err = await updateProfile(v);
+  btn.disabled = false;
+  if (err) return fail(err);
+  showToast('Profile saved ✓');
+}
+// Any picture becomes a square PNG of 320 px, so it is light and works in every mail app
+async function squarePng(file) {
+  const img = await createImageBitmap(file), S = 320, k = S / Math.max(img.width, img.height);
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const w = img.width * k, h = img.height * k;
+  c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('This picture cannot be used.')), 'image/png'));
+}
+const logoPath = url => (String(url || '').match(/\/logos\/([^?]+)$/) || [])[1];
+async function uploadLogo(input) {
+  const file = input.files[0]; input.value = '';
+  if (!file) return;
+  const btn = document.getElementById('pp-logo-btn'); btn.disabled = true;
+  try {
+    let png; try { png = await squarePng(file); } catch (_) { throw new Error('This picture cannot be read. Use a PNG or JPG.'); }
+    const path = `${PROP.id}/logo-${Date.now()}.png`, old = logoPath(PROP.logo_url);   // new name each time, so old copies are never shown
+    const { error } = await db.storage.from('logos').upload(path, png, { contentType: 'image/png' });
+    if (error) throw error;
+    const err = await updateProfile({ logo_url: db.storage.from('logos').getPublicUrl(path).data.publicUrl });
+    if (err) { await db.storage.from('logos').remove([path]); throw new Error(err); }
+    if (old) await db.storage.from('logos').remove([old]);
+    renderLogo(); showToast('Logo saved ✓');
+  } catch (e) { showToast('Logo not saved: ' + e.message); }
+  btn.disabled = false;
+}
+async function removeLogo() {
+  if (!await showModal('Remove logo', 'New invoices and emails will show the property name without a logo.', 'Remove')) return;
+  const old = logoPath(PROP.logo_url), err = await updateProfile({ logo_url: null });
+  if (err) { showToast('Error: ' + err); return; }
+  if (old) await db.storage.from('logos').remove([old]);
+  renderLogo(); showToast('Logo removed');
+}
+
+/* ══════════════════════════════════════════════════════════
    BANK DETAILS (Settings) — printed on invoices
 ══════════════════════════════════════════════════════════ */
 const BANK_FIELDS = { bank_name: 'bank-name', account_name: 'bank-acc-name', account_number: 'bank-acc-no', swift: 'bank-swift' };
@@ -5054,7 +5159,7 @@ async function buildTodos() {
     // 4 · No Show — guest hasn't arrived yet
     if (st === 'No-show' && r.departure_date >= T) {
       const phone = waNumber(r.guest_phone);
-      const msg = encodeURIComponent(`Hello ${r.guest_name}, this is Evansen Co Living. We were expecting you on ${fmtDateLong(r.arrival_date)} (booking ${r.confirmation_number}). Could you let us know if you are still coming and your expected arrival time? Thank you.`);
+      const msg = encodeURIComponent(`Hello ${r.guest_name}, this is ${PROP.name}. We were expecting you on ${fmtDateLong(r.arrival_date)} (booking ${r.confirmation_number}). Could you let us know if you are still coming and your expected arrival time? Thank you.`);
       add({ key: `noshow:${r.id}:${r.arrival_date}`, group: 'urgent', icon: 'person_off', r,
             title: `No Show — expected ${fmtDateLong(r.arrival_date)}`,
             lines: ['Contact the guest to reconfirm. If they are still coming, edit the arrival date to the day they arrive.', !phone ? 'No phone number on this booking.' : ''],
@@ -5117,6 +5222,11 @@ async function buildTodos() {
       add({ key: 'google:disconnected', group: 'urgent', icon: 'link_off', title: 'Google account disconnected',
             lines: ['Document uploads, invoices, guest emails and backups need the Google connection.'],
             actions: [{ label: 'Reconnect', icon: 'settings', primary: true, fn: "todoSettings('google-section')" }] });
+    const gaps = [[PROP.address, 'address'], [PROP.phone, 'WhatsApp number'], [PROP.email, 'email']].filter(x => !x[0]).map(x => x[1]);
+    if (gaps.length)
+      add({ key: `profile:${gaps.join(',')}`, group: 'info', icon: 'storefront', title: 'Property profile is not complete',
+            lines: [`Missing: ${gaps.join(', ')}. Guests see these on invoices and emails.`],
+            actions: [{ label: 'Complete profile', icon: 'settings', primary: true, fn: "todoSettings('profile-section')" }] });
     const bank = set.bank || {};
     if (!String(bank.account_name || '').trim() || !String(bank.account_number || '').trim())
       add({ key: 'bank:empty', group: 'info', icon: 'account_balance', title: 'Bank details are empty on invoices',
@@ -6081,7 +6191,6 @@ async function runBackup(kind) {
 /* ══════════════════════════════════════════════════════════
    INVOICE — build, save to Google Drive, preview, download
 ══════════════════════════════════════════════════════════ */
-const INV_ADDRESS = ['Gang Palapa Jl. Nusa Dua', 'Ungasan, Badung, Bali 80361'];
 let _inv = null;   // { blob, name, reservationId }
 
 function loadScriptOnce(src, test) {
@@ -6127,11 +6236,11 @@ function invoiceHTML(r, room, roomIdx, bank) {
 
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:28px;border-bottom:1px solid #E5E7EB;">
       <div style="display:flex;gap:16px;align-items:flex-start;">
-        <img src="email-logo.png" style="width:64px;height:64px;flex-shrink:0" alt="">
+        ${PROP.logo_url ? `<img src="${e(PROP.logo_url)}" crossorigin="anonymous" style="width:64px;height:64px;flex-shrink:0" alt="">` : ''}
         <div>
-          <div style="font-size:19px;font-weight:700;color:#0F382A;letter-spacing:-.01em">Evansen Co Living</div>
-          <div style="${L}font-weight:600;letter-spacing:.1em;margin-top:2px">Your safest haven after a long day</div>
-          <div style="font-size:12px;line-height:18px;color:#4B5563;margin-top:8px">${INV_ADDRESS.map(e).join('<br>')}<br>${e(PROP.email || '')}</div>
+          <div style="font-size:19px;font-weight:700;color:#0F382A;letter-spacing:-.01em">${e(PROP.name)}</div>
+          ${PROP.tagline ? `<div style="${L}font-weight:600;letter-spacing:.1em;margin-top:2px">${e(PROP.tagline)}</div>` : ''}
+          <div style="font-size:12px;line-height:18px;color:#4B5563;margin-top:8px;max-width:300px">${[PROP.address, PROP.email, PROP.phone].filter(Boolean).map(e).join('<br>')}</div>
         </div>
       </div>
       <div style="text-align:right">
@@ -6224,8 +6333,8 @@ function invoiceHTML(r, room, roomIdx, bank) {
 
     <div style="flex:1"></div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-top:24px;margin-top:40px;border-top:1px solid #E5E7EB;font-size:12px;color:#4B5563">
-      <div><div style="font-weight:600;color:#111827">Thank you for choosing Evansen Co Living.</div><div style="margin-top:2px">Official invoice generated by Evansen Co Living.</div></div>
-      <div style="text-align:right;${L}font-weight:600">Questions? Contact our team<div style="text-transform:none;letter-spacing:0;font-size:12px;color:#0F382A;margin-top:2px">${e(PROP.email || '')}</div></div>
+      <div><div style="font-weight:600;color:#111827">Thank you for choosing ${e(PROP.name)}.</div><div style="margin-top:2px">Official invoice generated by ${e(PROP.name)}.</div></div>
+      ${PROP.email || PROP.phone ? `<div style="text-align:right;${L}font-weight:600">Questions? Contact our team<div style="text-transform:none;letter-spacing:0;font-size:12px;color:#0F382A;margin-top:2px">${e(PROP.email || PROP.phone)}</div></div>` : ''}
     </div>
   </div>`;
 }
@@ -6271,7 +6380,7 @@ async function generateInvoice() {
       if (y > 0) pdf.addPage();
       pdf.addImage(img, 'JPEG', 0, -y, pageW, imgH);
     }
-    pdf.setProperties({ title: name.replace(/\.pdf$/, ''), author: 'Evansen Co Living' });
+    pdf.setProperties({ title: name.replace(/\.pdf$/, ''), author: PROP.name });
     const blob = pdf.output('blob');
     _inv = { blob, name, reservationId: r.id };
 
@@ -6327,7 +6436,7 @@ async function previewGuestEmail(kind) {
   modal.classList.add('show');
   try {
     const p = await googleFn('email-preview', { reservation_id: _rd.id, kind });
-    document.getElementById('mail-meta').innerHTML = `To: <b>${escHtml(p.to)}</b><br>Subject: <b>${escHtml(p.subject)}</b><br>From: <b>${escHtml(PROP.email || '')}</b>`;
+    document.getElementById('mail-meta').innerHTML = `To: <b>${escHtml(p.to)}</b><br>Subject: <b>${escHtml(p.subject)}</b><br>From: <b>${escHtml(p.from || PROP.name)}</b>`;
     if (_mailKind !== kind) return;           // closed or switched while loading
     frame.srcdoc = p.html;
     sendBtn.disabled = false;
