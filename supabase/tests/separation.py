@@ -100,6 +100,20 @@ check('owner sees own team', as_('ownerA', A, 'select count(*) from property_mem
 check('owner not B team', as_('ownerA', B, 'select count(*) from property_members'), 1)
 check('staff sees only self', as_('staffB', B, 'select count(*) from property_members'), 1)
 
+# --- plan and payments
+sup(f"insert into property_plans(property_id,trial_ends,paid_until,monthly_price) select id,current_date-3,null,250000 from properties on conflict(property_id) do update set trial_ends=excluded.trial_ends")
+check('owner reads own plan', as_('ownerA', A, 'select count(*) from property_plans'), 1)
+check('owner not B plan', as_('ownerA', B, 'select count(*) from property_plans'), 0)
+check('staff no plan', as_('staffA', A, 'select count(*) from property_plans'), 0)
+check('owner cannot extend', as_('ownerA', A, "update property_plans set paid_until='2099-01-01'"), 'ERR')
+check('owner cannot pay himself', as_('ownerA', A, f"select admin_add_payment('{A}',current_date,1,1,'')"), 'ERR')
+check('owner cannot use admin save', as_('ownerA', A, f"select admin_save_property('{A}','Alpha',500,'Asia/Jakarta','active')"), 'ERR')
+check('owner sees no payment list of admin', as_('ownerA', A, f"select count(*) from admin_payments('{A}')"), 0)
+check('payment extends from last covered day', as_('admin', A, f"select admin_add_payment('{A}',current_date,250000,2,'x') = ((current_date-3)+interval '2 months')::date"), 't')
+check('payment sets active', as_('admin', A, f"select admin_add_payment('{A}',current_date,1,1,'') \\g /dev/null\nselect status from properties where id='{A}'"), 'active')
+check('future payment refused', as_('admin', A, f"select admin_add_payment('{A}',current_date+2,1,1,'')"), 'ERR')
+check('trial starts one month', as_('admin', B, f"select admin_save_property('{B}','Beta',2,'Asia/Jakarta','trial') \\g /dev/null\nselect trial_ends = (app_today('{B}')+interval '1 month')::date from property_plans where property_id='{B}'"), 't')
+
 # --- same room name in two properties
 as_('ownerA', A, "update rooms set name='Suite'", keep=True)
 check('rename touched A', (sup(f"select room_name from reservations where id='{RA}'"), ''), 'Suite')

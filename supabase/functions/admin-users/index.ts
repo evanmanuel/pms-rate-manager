@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     const membership = (uid: string) => must(db.from('property_members').select('role').eq('property_id', pid).eq('user_id', uid).maybeSingle());
     const isMainAdmin = async (uid: string) => !!(await must(db.from('platform_admins').select('user_id').eq('user_id', uid).maybeSingle()));
 
-    const property = await must(db.from('properties').select('id, status').eq('id', pid).maybeSingle());
+    const property = await must(db.from('properties').select('id, name, status').eq('id', pid).maybeSingle());
     const admin = await isMainAdmin(user.id);
     const me = property ? await membership(user.id) : null;
     if (!property || !(admin || me?.role === 'owner')) throw new Stop('You cannot manage people at this property.', 403);
@@ -64,6 +64,23 @@ Deno.serve(async (req) => {
       const { error } = await db.from('property_members').insert({ property_id: pid, user_id: uid, email, role });
       if (error) { if (!existing) await db.auth.admin.deleteUser(uid); throw new Stop(error.message); }
       return json({ ok: true, existing });
+    }
+
+    // Deletes an archived property for good, with the logins that were only used there
+    if (b.action === 'delete-property') {
+      if (!admin) throw new Stop('Only the Main Admin can delete a property.', 403);
+      if (property.status !== 'archived') throw new Stop('Archive the property first.');
+      if (String(b.name || '').trim() !== property.name) throw new Stop('The name does not match.');
+      const members = await must(db.from('property_members').select('user_id').eq('property_id', pid));
+      const logos = await db.storage.from('logos').list(pid);
+      await must(db.from('properties').delete().eq('id', pid));
+      if (logos.data?.length) await db.storage.from('logos').remove(logos.data.map((f: { name: string }) => `${pid}/${f.name}`));
+      let logins = 0;
+      for (const m of members) {
+        const other = await must(db.from('property_members').select('property_id').eq('user_id', m.user_id).limit(1));
+        if (!other.length && !(await isMainAdmin(m.user_id)) && !(await db.auth.admin.deleteUser(m.user_id)).error) logins++;
+      }
+      return json({ ok: true, logins_removed: logins });
     }
 
     // The other actions are about one person already in this property's team
