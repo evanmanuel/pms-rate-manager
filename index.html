@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Evansen PMS" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Evansen Co Living — PMS</title>
+  <title>Evansen PMS</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -751,27 +751,104 @@
     .role-master { background: rgba(16,185,129,0.15); color: #047857; }
     .role-user   { background: var(--surface-container-high); color: var(--on-surface-variant); }
 
-    /* invite form */
-    .invite-card {
-      background: var(--surface-container-lowest);
-      border-radius: 16px; padding: 28px 32px;
-      box-shadow: var(--shadow-sm); margin-bottom: 24px;
+    /* choose a property */
+    #picker-page { display:flex; min-height:100vh; align-items:center; justify-content:center; padding:24px; background:#f8f9ff; position:relative; overflow:hidden; }
+    #picker-page.hidden { display:none; }
+    .picker-wrap .login-card { padding:32px 32px 24px; }
+    .picker-wrap .login-card header { margin-bottom:22px; }
+    .picker-wrap .login-card header h2 { font-size:22px; margin-bottom:4px; }
+    #picker-email { overflow-wrap:anywhere; }
+    #picker-search { width:100%; margin-bottom:12px; padding:12px 14px; border:none; border-radius:12px; background:var(--surface-container-low); font:inherit; outline:none; }
+    #picker-list { max-height:46vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+    .picker-item { display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:12px 14px; border:none; border-radius:14px; background:var(--surface-container-low); cursor:pointer; text-align:left; color:var(--on-surface); transition:background .15s; }
+    .picker-item:hover, .picker-item:focus-visible { background:rgba(186,238,214,.5); }
+    .picker-item > div { flex:1; min-width:0; }
+    .picker-item b { display:block; font-family:'Manrope',sans-serif; font-size:15px; font-weight:700; overflow-wrap:anywhere; }
+    .picker-item small { font-size:12px; color:var(--secondary); }
+    .picker-item > .mso { font-size:20px; color:var(--primary); }
+    .picker-actions { display:flex; justify-content:center; gap:10px; margin-top:20px; flex-wrap:wrap; }
+    .picker-actions .mso { font-size:17px; }
+    .picker-actions .btn-ghost { display:inline-flex; align-items:center; gap:6px; }
+
+    /* property name in the menu and top bar */
+    .sidebar-brand-text { min-width:0; }
+    .sidebar-brand-text p { text-transform:none; letter-spacing:0; font-size:12px; font-weight:600; line-height:1.25; overflow-wrap:anywhere; }
+    .topbar-prop { margin-left:auto; font-size:12px; font-weight:600; color:var(--secondary); max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .test-tag { display:inline-block; margin-left:6px; padding:2px 6px; border-radius:6px; background:#fef3c7; color:#92400e; font-size:10px; font-weight:800; letter-spacing:0; vertical-align:middle; }
+    #dash-snap .empty-state { grid-column:1 / -1; }
+    .is-staff .mgr-only { display:none !important; }
+    .is-staff .dash-kpi { grid-template-columns:1fr 1fr; }
+
+    /* property list, team, small forms */
+    .sec-note { font-size:12px; color:var(--secondary); margin:-10px 0 14px; line-height:1.5; }
+    .prop-card { background:var(--surface-container-lowest); border-radius:14px; padding:18px 22px; box-shadow:var(--shadow-sm); margin-bottom:12px; display:grid; grid-template-columns:1fr auto; gap:14px 20px; align-items:start; }
+    .prop-name { font-family:'Manrope',sans-serif; font-size:16px; font-weight:800; color:var(--on-surface); overflow-wrap:anywhere; }
+    .prop-name .st-chip { margin-left:8px; vertical-align:2px; }
+    .prop-owner { font-size:12px; color:var(--secondary); margin-top:4px; overflow-wrap:anywhere; }
+    .prop-facts b { overflow-wrap:anywhere; }
+    .prop-facts { grid-column:1 / -1; display:grid; grid-template-columns:repeat(5,1fr); gap:12px; padding-top:14px; border-top:1px solid var(--surface-container); }
+    .prop-facts small { display:block; font-size:11px; color:var(--secondary); margin-bottom:2px; }
+    .prop-facts b { font-size:13px; font-weight:600; }
+    .prop-btns { display:flex; gap:8px; flex-wrap:wrap; }
+    .prop-alert { grid-column:1 / -1; display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:10px; background:#fef3c7; color:#78350f; font-size:13px; line-height:1.45; }
+    .prop-alert span { flex:1; }
+    .prop-alert button { flex-shrink:0; }
+    .plan-bar { margin:20px 40px 0; padding:12px 16px; border-radius:12px; background:#fef3c7; color:#78350f; font-size:13px; line-height:1.5; }
+    .plan-bar.stop { background:#fee2e2; color:#7f1d1d; }
+    .plan-facts { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+    .plan-facts small { display:block; font-size:12px; color:var(--secondary); margin-bottom:2px; }
+    .plan-facts b { font-size:14px; font-weight:600; }
+    .pay-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--surface-container); font-size:13px; }
+    .pay-row > div { flex:1; min-width:0; }
+    .pay-row small { display:block; font-size:12px; color:var(--secondary); overflow-wrap:anywhere; }
+    #py-list { margin-top:20px; max-height:180px; overflow-y:auto; }
+    .prop-card .st-chip, .team-row .st-chip { background:var(--surface-container-high); color:var(--on-surface-variant); }
+    .prop-card .st-chip.good, .team-row .st-chip.good { background:rgba(16,185,129,.15); color:#047857; }
+    .prop-card .st-chip.warn, .team-row .st-chip.warn { background:#fef3c7; color:#92400e; }
+    .prop-card .st-chip.bad, .team-row .st-chip.bad { background:#fee2e2; color:#991b1b; }
+    .team-row { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--surface-container); }
+    .team-row > div { flex:1; min-width:0; }
+    .team-row b { display:block; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+    .team-row small { font-size:12px; color:var(--secondary); }
+    .team-btns { display:flex; gap:8px; flex:0 0 auto !important; }
+    .team-form { display:grid; grid-template-columns:1.4fr 1.2fr .8fr auto; gap:12px; align-items:end; margin-top:18px; }
+    .pf-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+    .modal .pf-field { margin-top:16px; }
+    .pf-field label { font-size:12px; font-weight:600; color:var(--on-surface-variant); }
+    .pf-field label span { font-weight:400; color:var(--secondary); }
+    .pf-field input, .pf-field select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--surface-container-highest); border-radius:10px; background:#fff; font-family:'Inter',sans-serif; font-size:14px; color:var(--on-surface); outline:none; }
+    .pf-field input:focus, .pf-field select:focus { border-color:var(--vibrant); }
+    .pf-field small { font-size:12px; color:var(--secondary); line-height:1.4; }
+    .pf-field textarea { width:100%; padding:10px 12px; border:1px solid var(--surface-container-highest); border-radius:10px; background:#fff; font-family:'Inter',sans-serif; font-size:14px; line-height:1.5; color:var(--on-surface); outline:none; resize:vertical; }
+    .pf-field textarea:focus { border-color:var(--vibrant); }
+    .pf-field input:disabled { background:var(--surface-container-low); color:var(--secondary); }
+    .pp-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+    .pp-wide { grid-column:1 / -1; }
+    .pp-logo { display:flex; align-items:center; gap:16px; margin-bottom:18px; }
+    .pp-logo b { display:block; font-size:14px; font-weight:600; }
+    .pp-logo small { font-size:12px; color:var(--secondary); }
+    .pp-logo-box { width:84px; height:84px; flex-shrink:0; border-radius:14px; border:1px solid var(--surface-container-highest); display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff; color:var(--secondary); }
+    .pp-logo-box img { width:100%; height:100%; object-fit:contain; }
+    .pp-logo-btns { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    .pf-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .pf-error { margin-top:14px; padding:10px 12px; border-radius:10px; background:#fee2e2; color:#991b1b; font-size:13px; }
+    @media (max-width:768px) {
+      #prop-modal, #pw-modal, #pay-modal, #del-modal { padding:16px; }
+      #prop-modal .modal, #pw-modal .modal, #pay-modal .modal, #del-modal .modal { padding:24px 20px; max-height:92dvh; overflow-y:auto; }
+      .plan-bar { margin:12px 16px 4px; }
+      .plan-facts { grid-template-columns:1fr 1fr; }
+      .prop-alert { flex-direction:column; align-items:stretch; }
+      .pf-field input, .pf-field select, .pf-field textarea, #picker-search { font-size:16px; }
+      .pp-grid { grid-template-columns:1fr; }
+      .prop-card { grid-template-columns:1fr; padding:16px; }
+      .prop-facts { grid-template-columns:1fr 1fr; }
+      .prop-btns > * { flex:1; justify-content:center; }
+      .team-row { flex-wrap:wrap; }
+      .team-btns { flex:1 0 100% !important; }
+      .team-btns > * { flex:1; justify-content:center; }
+      .team-form { grid-template-columns:1fr; }
+      .picker-wrap .login-card { padding:26px 18px 20px; }
     }
-    .invite-row {
-      display: grid; grid-template-columns: 1fr 1fr auto;
-      gap: 16px; align-items: end; margin-top: 20px;
-    }
-    .invite-field { display: flex; flex-direction: column; gap: 6px; }
-    .invite-field label { font-family:'Manrope',sans-serif; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:var(--secondary); }
-    .invite-field input {
-      background: var(--surface-container-low);
-      border: none; border-bottom: 1px solid var(--outline-variant);
-      padding: 10px 4px; font-size: 14px;
-      font-family: 'Inter', sans-serif; color: var(--on-surface);
-      outline: none; transition: border-color 0.2s; width: 100%;
-    }
-    .invite-field input:focus { border-bottom-color: var(--primary-container); }
-    .invite-field input::placeholder { color: #a0aec0; }
 
     /* modal overlay */
     .modal-overlay {
@@ -1716,7 +1793,7 @@
       .btn-primary, .btn-ghost, .btn-soft { min-height:44px; justify-content:center; }
       input, select, textarea,
       .form-group input, .form-group select, .form-group textarea,
-      .add-row input, .invite-field input, .dash-period input[type=date],
+      .add-row input, .dash-period input[type=date],
       .allres-search-wrap input, .allres-filters select, .allres-filters input[type="date"],
       .room-rename-input, .rd-notes textarea, .login-field input { font-size:16px !important; }
 
@@ -1807,9 +1884,6 @@
       .add-row .btn-primary { flex-shrink:0; }
 
       /* Admin */
-      .invite-card { padding:20px 16px; }
-      .invite-row { grid-template-columns:1fr; gap:14px; }
-      .invite-row .btn-primary { width:100%; }
       .user-card { grid-template-columns:40px 1fr; gap:10px 12px; padding:14px 16px; }
       .user-card > div:nth-child(2) { min-width:0; word-break:break-all; }
       .user-card .user-role-chip { grid-column:2; justify-self:start; }
@@ -1977,7 +2051,7 @@
 
     <div class="login-brand">
       <div class="login-logo"><span class="mso">domain</span></div>
-      <h1>Evansen Co Living</h1>
+      <h1>Evansen PMS</h1>
       <p>Property Management System</p>
     </div>
 
@@ -1985,7 +2059,7 @@
       <div class="login-card-accent"></div>
       <header>
         <h2>Welcome Back</h2>
-        <p>Sign in to manage your properties.</p>
+        <p>Sign in to manage your property.</p>
       </header>
 
       <div class="login-error" id="login-error">
@@ -2028,6 +2102,33 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════════
+     CHOOSE A PROPERTY (always shown after signing in)
+══════════════════════════════════════════════════════════ -->
+<div id="picker-page" class="hidden">
+  <div class="login-bg-accent"></div>
+  <div class="login-wrap picker-wrap">
+    <div class="login-brand">
+      <div class="login-logo"><span class="mso">domain</span></div>
+      <h1>Evansen PMS</h1>
+      <p>Property Management System</p>
+    </div>
+    <div class="login-card">
+      <div class="login-card-accent"></div>
+      <header>
+        <h2>Choose a property</h2>
+        <p id="picker-email"></p>
+      </header>
+      <input type="search" id="picker-search" placeholder="Search property…" aria-label="Search property" oninput="renderPicker()" hidden />
+      <div id="picker-list"></div>
+      <div class="picker-actions">
+        <button class="btn-ghost" id="picker-new" onclick="openPropertyForm()" hidden><span class="mso">add</span>New property</button>
+        <button class="btn-ghost" onclick="doLogout()"><span class="mso">logout</span>Log out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
      APP
 ══════════════════════════════════════════════════════════ -->
 <div id="app">
@@ -2037,8 +2138,8 @@
     <div class="sidebar-brand">
       <div class="sidebar-brand-icon"><span class="mso">domain</span></div>
       <div class="sidebar-brand-text">
-        <h1>Evansen</h1>
-        <p>Co Living PMS</p>
+        <h1>Evansen PMS</h1>
+        <p id="sidebar-property">—</p>
       </div>
     </div>
     <nav class="sidebar-nav">
@@ -2054,19 +2155,19 @@
       <button class="nav-item" onclick="showPage('calendar',this)">
         <span class="mso">calendar_month</span><span class="label">Calendar</span>
       </button>
-      <button class="nav-item" onclick="showPage('report',this)">
+      <button class="nav-item hidden-nav" id="nav-report" onclick="showPage('report',this)">
         <span class="mso">bar_chart</span><span class="label">Report</span>
       </button>
-      <button class="nav-item" onclick="showPage('finance',this)">
+      <button class="nav-item hidden-nav" id="nav-finance" onclick="showPage('finance',this)">
         <span class="mso">account_balance</span><span class="label">Finance</span>
       </button>
-      <!-- Settings: administrator only — shown/hidden by JS -->
+      <!-- Report, Finance, Settings: owner and Main Admin — shown/hidden by JS -->
       <button class="nav-item hidden-nav" id="nav-settings" onclick="showPage('settings',this)">
         <span class="mso">settings</span><span class="label">Settings</span>
       </button>
-      <!-- Admin only — shown/hidden by JS -->
+      <!-- Main Admin only — shown/hidden by JS -->
       <button class="nav-item hidden-nav" id="nav-admin" onclick="showPage('admin',this)">
-        <span class="mso">shield_person</span><span class="label">Admin</span>
+        <span class="mso">shield_person</span><span class="label">Admin</span><span class="nav-badge" id="admin-badge" hidden></span>
       </button>
     </nav>
     <div class="sidebar-footer">
@@ -2077,6 +2178,9 @@
           <div class="sidebar-user-role" id="sidebar-user-role">User</div>
         </div>
       </div>
+      <button class="nav-item" onclick="switchProperty()">
+        <span class="mso">swap_horiz</span><span class="label">Switch property</span>
+      </button>
       <button class="nav-item" onclick="doLogout()">
         <span class="mso">logout</span><span class="label">Logout</span>
       </button>
@@ -2086,7 +2190,8 @@
   <!-- TOPBAR -->
   <div class="topbar">
     <button class="topbar-menu" onclick="toggleNav()" aria-label="Open menu"><span class="mso">menu</span></button>
-    <span class="topbar-title" id="topbar-title">Reservations</span>
+    <span id="topbar-title-wrap"><span class="topbar-title" id="topbar-title">Reservations</span></span>
+    <span class="topbar-prop" id="topbar-prop"></span>
   </div>
   <div class="nav-overlay" onclick="toggleNav(false)"></div>
 
@@ -2098,6 +2203,7 @@
       <div class="mdock-dots" id="mdock-dots"></div>
       <div class="mdock-account" id="mdock-account" hidden>
         <div class="mdock-acc-who"><span class="mso">person</span><div><b id="mdock-acc-email">—</b><small id="mdock-acc-role">Staff</small></div></div>
+        <button onclick="switchProperty()"><span class="mso">swap_horiz</span>Switch property</button>
         <button onclick="mdockHide(true); doLogout()"><span class="mso">logout</span>Log out</button>
       </div>
     </nav>
@@ -2105,6 +2211,8 @@
 
   <!-- MAIN -->
   <main class="main">
+
+    <div class="plan-bar" id="plan-bar" hidden></div>
 
     <!-- DASHBOARD -->
     <div class="page" id="page-todo">
@@ -2217,7 +2325,7 @@
             </div>
             <p class="kpi-sub" id="kpi-nights-sub">Across all units</p>
           </div>
-          <div class="kpi-card kpi-card-dark">
+          <div class="kpi-card kpi-card-dark mgr-only">
             <div class="kpi-bg-orb"></div>
             <span class="kpi-label">Room Revenue</span>
             <span class="kpi-value">IDR</span>
@@ -2505,28 +2613,60 @@
     <!-- SETTINGS -->
     <div class="page" id="page-settings">
       <div class="page-wrap">
-        <div class="page-header"><div class="page-header-text"><h2>Settings</h2><p>Google account, backup, invoice bank details, rooms and channels</p></div></div>
+        <div class="page-header"><div class="page-header-text"><h2>Settings</h2><p>Property profile, team, invoice bank details, rooms and channels</p></div></div>
+        <div class="section" id="plan-section">
+          <div class="section-label">Your Plan</div>
+          <div class="plan-facts" id="plan-facts"></div>
+        </div>
         <div class="section" id="google-section" style="display:none">
           <div class="section-label">Google Account</div>
-          <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Used to store booking documents and invoices in Google Drive (folder "Reservation") and to send guest confirmation and cancellation emails.</p>
+          <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">This property's own Google account. It stores documents, invoices and backups, sends guest emails and shows the bookings calendar. Only you see this section.</p>
           <div id="google-status"><div class="empty-state" style="padding:12px">Checking…</div></div>
           <div id="gcal-box" style="margin-top:14px"></div>
         </div>
         <div class="section" id="backup-section" style="display:none">
           <div class="section-label">Backup</div>
-          <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Saves a copy to Google Drive in the folder "PMS Backup". Run it when nobody else is using the PMS.</p>
+          <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Saves this property's data to its own Google Drive, in the folder "PMS Backup". Run it weekly, when nobody else is using the PMS.</p>
           <div class="bk-grid">
             <div class="bk-item">
               <div class="bk-head"><span class="mso">database</span><div><b>Database</b><small>All bookings, history and settings, as Excel + JSON</small></div></div>
-              <button class="btn-primary" id="bk-db-btn" onclick="runBackup('db')"><span class="mso">backup</span>Backup Database</button>
+              <button class="btn-primary" id="bk-db-btn" onclick="runBackup()"><span class="mso">backup</span>Backup Database</button>
               <div class="bk-last" id="bk-db-last">Loading…</div>
             </div>
-            <div class="bk-item">
-              <div class="bk-head"><span class="mso">code</span><div><b>Website</b><small>The current app code from GitHub, as a ZIP</small></div></div>
-              <button class="btn-primary" id="bk-web-btn" onclick="runBackup('web')"><span class="mso">backup</span>Backup Website</button>
-              <div class="bk-last" id="bk-web-last">Loading…</div>
-            </div>
           </div>
+        </div>
+        <div class="section" id="profile-section">
+          <div class="section-label">Property Profile</div>
+          <p class="sec-note">Guests see this on invoices, emails and WhatsApp messages. Empty fields are left out.</p>
+          <div class="pp-logo">
+            <div class="pp-logo-box" id="pp-logo-box"></div>
+            <div><b>Logo</b><small>PNG or JPG. A square picture looks best.</small>
+              <div class="pp-logo-btns"><button class="btn-ghost" id="pp-logo-btn" onclick="document.getElementById('pp-logo-file').click()">Choose logo</button><button class="btn-ghost" id="pp-logo-del" onclick="removeLogo()" hidden>Remove</button></div>
+              <input type="file" id="pp-logo-file" accept="image/png,image/jpeg,image/webp" hidden onchange="uploadLogo(this)"></div>
+          </div>
+          <div class="pp-grid">
+            <div class="pf-field"><label for="pp-name">Property name</label><input id="pp-name" type="text" disabled><small id="pp-name-note"></small></div>
+            <div class="pf-field"><label for="pp-tagline">Tagline</label><input id="pp-tagline" type="text" maxlength="80" placeholder="Optional"></div>
+            <div class="pf-field pp-wide"><label for="pp-address">Address</label><input id="pp-address" type="text" maxlength="200" placeholder="Street, area, city, postcode"></div>
+            <div class="pf-field"><label for="pp-phone">WhatsApp number</label><input id="pp-phone" type="tel" maxlength="25" placeholder="0812 3456 7890"></div>
+            <div class="pf-field"><label for="pp-email">Email for guests</label><input id="pp-email" type="email" maxlength="120" placeholder="hello@example.com"></div>
+            <div class="pf-field pp-wide"><label for="pp-map">Google Maps link</label><input id="pp-map" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"></div>
+            <div class="pf-field pp-wide"><label for="pp-arrival">Arrival information</label><textarea id="pp-arrival" rows="3" maxlength="800" placeholder="Wi-Fi: Free in all rooms&#10;Parking: Motorbike parking in front"></textarea><small>Shown in the confirmation email. One item per line; the words before the colon are bold.</small></div>
+          </div>
+          <div class="pf-error" id="pp-error" hidden></div>
+          <div class="bank-actions"><button class="btn-primary" id="pp-save" onclick="saveProfile()">Save Profile</button></div>
+        </div>
+        <div class="section" id="team-section">
+          <div class="section-label">Team</div>
+          <p class="sec-note">People who can sign in to this property. Owners see everything. Staff see bookings, calendar, payments and To Do, without Finance, Report and Settings.</p>
+          <div id="team-list"><div class="empty-state" style="padding:12px">Loading…</div></div>
+          <div class="team-form">
+            <div class="pf-field"><label for="team-email">Email</label><input type="email" id="team-email" placeholder="name@example.com" autocomplete="off" /></div>
+            <div class="pf-field"><label for="team-password">Password <span>new logins only</span></label><input type="text" id="team-password" placeholder="Min. 8 characters" autocomplete="off" /></div>
+            <div class="pf-field" id="team-role-field"><label for="team-role">Role</label><select id="team-role"><option value="staff">Staff</option><option value="owner">Owner</option></select></div>
+            <button class="btn-primary" id="team-add-btn" onclick="teamAdd()"><span class="mso">person_add</span>Add</button>
+          </div>
+          <p class="sec-note" style="margin:12px 0 0">If the person already has an Evansen PMS login, only the email is needed. They keep their own password.</p>
         </div>
         <div class="section" id="bank-section">
           <div class="section-label">Invoice · Bank Details</div>
@@ -2550,6 +2690,7 @@
         <div class="section">
           <div class="section-label">Room Names</div>
           <p style="font-size:12px;color:var(--secondary);margin:-10px 0 14px">Tap ✏️ to change a room's name or short description (max 30 characters, shown on the Calendar page). Renaming a room also updates every reservation assigned to it.</p>
+          <p class="sec-note" id="room-limit-note" style="margin-top:0"></p>
           <div id="room-list"></div>
           <div class="add-row">
             <input type="text" id="new-room" placeholder="Add new room…" onkeydown="if(event.key==='Enter') addRoom()" />
@@ -2559,42 +2700,17 @@
       </div>
     </div>
 
-    <!-- ADMIN (master only) -->
+    <!-- ADMIN (Main Admin only) -->
     <div class="page" id="page-admin">
       <div class="page-wrap">
         <div class="page-header">
           <div class="page-header-text">
-            <h2>User Administration</h2>
-            <p>Manage who can access Evansen Co Living PMS</p>
+            <h2>Properties</h2>
+            <p>Every property on Evansen PMS. To add an owner, open the property and go to Settings.</p>
           </div>
+          <button class="btn-primary" onclick="openPropertyForm()"><span class="mso">add</span>New property</button>
         </div>
-
-        <!-- Invite new user -->
-        <div class="invite-card">
-          <div class="section-label">Invite New User</div>
-          <p style="font-size:13px;color:var(--secondary);line-height:1.6">
-            Enter the email and a temporary password. The user will be able to sign in immediately. Only you can see this page.
-          </p>
-          <div class="invite-row">
-            <div class="invite-field">
-              <label>Email Address</label>
-              <input type="email" id="invite-email" placeholder="user@example.com" />
-            </div>
-            <div class="invite-field">
-              <label>Temporary Password</label>
-              <input type="text" id="invite-password" placeholder="Min. 6 characters" />
-            </div>
-            <button class="btn-primary" onclick="inviteUser()">
-              <span class="mso">person_add</span>Create User
-            </button>
-          </div>
-          <div id="invite-feedback" style="margin-top:14px;font-size:12px;display:none"></div>
-        </div>
-
-        <!-- User list -->
-        <div class="section-label" style="padding:0 4px;margin-bottom:14px">Existing Users</div>
-        <div id="user-list"><div class="empty-state">Loading users…</div></div>
-
+        <div id="prop-list"><div class="empty-state">Loading…</div></div>
       </div>
     </div>
 
@@ -2626,6 +2742,76 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="prop-modal">
+  <div class="modal">
+    <h3 id="pf-title">New property</h3>
+    <div class="pf-field"><label for="pf-name">Property name</label><input type="text" id="pf-name" maxlength="60" autocomplete="off" /></div>
+    <div class="pf-row">
+      <div class="pf-field"><label for="pf-rooms">Room limit</label><input type="number" id="pf-rooms" min="1" max="500" step="1" inputmode="numeric" /></div>
+      <div class="pf-field"><label for="pf-tz">Time zone</label><select id="pf-tz"><option value="Asia/Jakarta">WIB (Jakarta)</option><option value="Asia/Makassar">WITA (Bali)</option><option value="Asia/Jayapura">WIT (Papua)</option></select></div>
+    </div>
+    <div class="pf-field"><label for="pf-status">Status</label><select id="pf-status"></select><small id="pf-status-note"></small></div>
+    <div id="pf-plan">
+      <div class="pf-row">
+        <div class="pf-field"><label for="pf-trial">Trial ends</label><input type="date" id="pf-trial" /></div>
+        <div class="pf-field"><label for="pf-paid">Paid until</label><input type="date" id="pf-paid" /></div>
+      </div>
+      <div class="pf-field"><label for="pf-price">Monthly price (IDR) <span>optional</span></label><input type="text" id="pf-price" inputmode="numeric" oninput="moneyInput(this)" /></div>
+    </div>
+    <div class="pf-error" id="pf-error" hidden></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closePropertyForm()">Cancel</button>
+      <button class="btn-primary" id="pf-save" onclick="savePropertyForm()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pay-modal">
+  <div class="modal">
+    <h3>Payment</h3>
+    <p id="py-who"></p>
+    <div class="pf-row">
+      <div class="pf-field"><label for="py-date">Received on</label><input type="date" id="py-date" /></div>
+      <div class="pf-field"><label for="py-months">Months paid</label><input type="number" id="py-months" min="1" max="24" inputmode="numeric" oninput="payPreview()" /></div>
+    </div>
+    <div class="pf-field"><label for="py-amount">Amount (IDR)</label><input type="text" id="py-amount" inputmode="numeric" oninput="moneyInput(this)" /></div>
+    <div class="pf-field"><label for="py-notes">Notes <span>optional</span></label><input type="text" id="py-notes" maxlength="200" /></div>
+    <p id="py-preview" style="margin-top:14px"></p>
+    <div class="pf-error" id="py-error" hidden></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="document.getElementById('pay-modal').classList.remove('show')">Close</button>
+      <button class="btn-primary" id="py-save" onclick="savePayment()">Record payment</button>
+    </div>
+    <div id="py-list"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="del-modal">
+  <div class="modal">
+    <h3>Delete property for good</h3>
+    <p id="dl-text"></p>
+    <div class="pf-field"><label for="dl-name">Type the property name to confirm</label><input type="text" id="dl-name" autocomplete="off" /></div>
+    <div class="pf-error" id="dl-error" hidden></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="document.getElementById('del-modal').classList.remove('show')">Cancel</button>
+      <button class="btn-danger" id="dl-go" onclick="deleteProperty()">Delete for good</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pw-modal">
+  <div class="modal">
+    <h3>Set new password</h3>
+    <p id="pw-who"></p>
+    <div class="pf-field"><label for="pw-new">New password</label><input type="text" id="pw-new" placeholder="Min. 8 characters" autocomplete="off" /></div>
+    <div class="pf-error" id="pw-error" hidden></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closePasswordForm()">Cancel</button>
+      <button class="btn-primary" id="pw-save" onclick="savePassword()">Save</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="confirm-modal">
   <div class="modal">
     <h3 id="modal-title">Confirm Action</h3>
@@ -2643,12 +2829,36 @@
 /* ══════════════════════════════════════════════════════════
    SUPABASE INIT
 ══════════════════════════════════════════════════════════ */
-const SUPABASE_URL      = 'https://qhyrdlaeeruyireocfbl.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoeXJkbGFlZXJ1eWlyZW9jZmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1MzExNjEsImV4cCI6MjA5MDEwNzE2MX0.QG_6ZV0p51pejAZMbX1gcKbov43jRxDthki2abMMpNs';
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// The copy under /test/ talks to the separate test database; every other address uses the live one.
+const IS_TEST = location.pathname.includes('/test/');
+const SUPABASE_URL      = IS_TEST ? 'https://tbbfjvchtuchrahikwdp.supabase.co' : 'https://qhyrdlaeeruyireocfbl.supabase.co';
+const SUPABASE_ANON_KEY = IS_TEST ? 'sb_publishable_DhdIbWJWyXl1pRslBk4OZA_IEEZL4iE'
+  : 'sb_publishable_qGnxlKMCZEn_hxZBAILhiw_tyHUQUEP';
 
-const MASTER_EMAIL = 'evansen.coliving@gmail.com';
+/* The open property. Every data request carries its id; the database then only answers with that
+   property's rows, and only if this login belongs to it. Hiding a button here is for comfort —
+   the database rules are what keep properties and roles apart. */
+let PROP = null;            // { id, name, status, timezone, role: 'admin' | 'owner' | 'staff', … }
+let IS_ADMIN = false;       // Main Admin
+let _myProps = [];
+const canManage = () => IS_ADMIN || PROP?.role === 'owner';
+const ROLE_LABEL = { admin: 'Main Admin', owner: 'Owner', staff: 'Staff' };
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  global: { fetch: (url, opt = {}) => {
+    const path = String(url?.url || url);
+    // View only: say so clearly instead of failing halfway (the database refuses it anyway)
+    if (PROP?.status === 'view_only' && !IS_ADMIN && path.includes('/rest/v1/') && !['GET', 'HEAD'].includes(opt.method || 'GET')
+        && !/\/rpc\/(team_list|app_is_admin)/.test(path))
+      return Promise.resolve(new Response(JSON.stringify({ message: 'This property is view only. Contact Evansen PMS.', code: 'VIEWONLY' }), { status: 403, headers: { 'Content-Type': 'application/json' } }));
+    if (PROP && path.includes('/rest/v1/')) {
+      const headers = new Headers(opt.headers); headers.set('x-property-id', PROP.id);
+      opt = { ...opt, headers };
+    }
+    return fetch(url, opt);
+  } },
+});
 
 /* ══════════════════════════════════════════════════════════
    AUTH
@@ -2677,35 +2887,89 @@ async function doLogin() {
     return;
   }
 
+  document.getElementById('login-password').value = '';
   currentUser = data.user;
-  enterApp();
+  rememberProperty(null);   // signing in always starts at the property list (except a calendar link to one booking)
+  openPicker(new URLSearchParams(location.search).get('p'));
 }
 
 async function doLogout() {
+  rememberProperty(null);
   await db.auth.signOut();
-  currentUser = null;
-  document.getElementById('app').classList.remove('active');
-  document.getElementById('login-page').classList.remove('hidden');
-  document.getElementById('login-email').value = '';
-  document.getElementById('login-password').value = '';
+  location.replace(location.pathname);   // fresh start: nothing of this property stays on the screen
 }
+
+/* ── Choose a property ─────────────────────────────────────── */
+// Kept for this browser tab only, so a refresh stays in the same property.
+function rememberProperty(id) { try { id ? sessionStorage.setItem('epms.property', id) : sessionStorage.removeItem('epms.property'); } catch (_) {} }
+function rememberedProperty() { try { return sessionStorage.getItem('epms.property'); } catch (_) { return null; } }
+
+async function loadMyProperties() {
+  const [adm, props, mem] = await Promise.all([
+    db.rpc('app_is_admin'),
+    db.from('properties').select('*').order('name'),
+    db.from('property_members').select('property_id, role').eq('user_id', currentUser.id),
+  ]);
+  const error = adm.error || props.error || mem.error;
+  if (error) throw error;
+  IS_ADMIN = adm.data === true;
+  const roles = Object.fromEntries(mem.data.map(m => [m.property_id, m.role]));
+  _myProps = props.data.map(p => ({ ...p, role: IS_ADMIN ? 'admin' : roles[p.id] })).filter(p => p.role);
+}
+async function openPicker(resume) {
+  document.getElementById('login-page').classList.add('hidden');
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('picker-email').textContent = currentUser.email;
+  const list = document.getElementById('picker-list');
+  list.innerHTML = '<div class="empty-state">Loading…</div>';
+  if (!resume) document.getElementById('picker-page').classList.remove('hidden');
+  try { await loadMyProperties(); }
+  catch (e) {
+    document.getElementById('picker-page').classList.remove('hidden');
+    list.innerHTML = `<div class="empty-state">Could not load your properties: ${escHtml(e.message)}<br><br><button class="btn-ghost" onclick="openPicker()">Try again</button></div>`;
+    return;
+  }
+  const same = resume && _myProps.find(p => p.id === resume);
+  if (same) return openProperty(same.id);
+  rememberProperty(null);
+  document.getElementById('picker-page').classList.remove('hidden');
+  document.getElementById('picker-new').hidden = !IS_ADMIN;
+  document.getElementById('picker-search').hidden = _myProps.length < 7;
+  renderPicker();
+}
+function renderPicker() {
+  const q = document.getElementById('picker-search').value.trim().toLowerCase();
+  const items = _myProps.filter(p => p.name.toLowerCase().includes(q));
+  document.getElementById('picker-list').innerHTML = items.length
+    ? items.map(p => `<button class="picker-item" onclick="openProperty('${p.id}')"><div><b>${escHtml(p.name)}</b><small>${IS_ADMIN ? PROP_STATUS[p.status].label : ROLE_LABEL[p.role]}</small></div><span class="mso">arrow_forward</span></button>`).join('')
+    : `<div class="empty-state">${_myProps.length ? 'No property with that name.' : IS_ADMIN ? 'No properties yet. Create the first one below.' : 'No property is linked to this login yet. Contact your administrator.'}</div>`;
+}
+function openProperty(id) {
+  if (PROP && PROP.id !== id) { rememberProperty(id); location.replace(location.pathname); return; }   // changing property: start clean
+  PROP = _myProps.find(p => p.id === id);
+  if (!PROP) return;
+  rememberProperty(id);
+  enterApp();
+}
+function switchProperty() { rememberProperty(null); location.replace(location.pathname); }
 
 function enterApp() {
   document.getElementById('login-page').classList.add('hidden');
+  document.getElementById('picker-page').classList.add('hidden');
   document.getElementById('app').classList.add('active');
+  document.getElementById('app').classList.toggle('is-staff', !canManage());
 
-  const isMaster = currentUser.email === MASTER_EMAIL;
-
-  // Sidebar user pill
+  document.getElementById('sidebar-property').textContent = PROP.name;
+  document.getElementById('topbar-prop').textContent = PROP.name;
   document.getElementById('sidebar-user-email').textContent = currentUser.email;
-  document.getElementById('sidebar-user-role').textContent = isMaster ? 'Administrator' : 'Staff';
+  document.getElementById('sidebar-user-role').textContent = ROLE_LABEL[PROP.role];
 
-  // Show admin nav only for master
-  const navAdmin = document.getElementById('nav-admin');
-  if (isMaster) navAdmin.classList.remove('hidden-nav');
-  else navAdmin.classList.add('hidden-nav');
-  document.getElementById('nav-settings').classList.toggle('hidden-nav', !isMaster);
+  // Menu items for this role
+  document.getElementById('nav-admin').classList.toggle('hidden-nav', !IS_ADMIN);
+  ['report', 'finance', 'settings'].forEach(p => document.getElementById('nav-' + p).classList.toggle('hidden-nav', !canManage()));
   buildMobileDock();
+  loadPlan();
+  refreshAdminBadge();
 
   // Default to dashboard
   showPage('dashboard', document.querySelector('.nav-item.active'));
@@ -2728,10 +2992,11 @@ function enterApp() {
 
 // Check existing session on load
 (async () => {
+  if (IS_TEST) document.querySelectorAll('.login-brand h1, #topbar-title-wrap').forEach(h => h.insertAdjacentHTML('beforeend', '<span class="test-tag">TEST</span>'));
   const { data: { session } } = await db.auth.getSession();
   if (session) {
     currentUser = session.user;
-    enterApp();
+    openPicker(new URLSearchParams(location.search).get('p') || rememberedProperty());
   }
 })();
 
@@ -2756,11 +3021,12 @@ function buildMobileDock() {
   const pages = [];
   for (let i = 0; i < items.length; i += per) pages.push(items.slice(i, i + per));
   document.getElementById('mdock-track').innerHTML = pages.map(pg => `<div class="mdock-page" style="grid-template-columns:repeat(${per},1fr)">${pg.map(it =>
-    `<button class="md-item" data-page="${it.page}" aria-label="${escHtml(it.label)}" onclick="mdockGo('${it.page}')"><span class="mso">${it.icon}</span>${it.page === 'todo' ? '<span class="md-badge" id="md-todo-badge" hidden></span>' : ''}</button>`).join('')}</div>`).join('');
+    `<button class="md-item" data-page="${it.page}" aria-label="${escHtml(it.label)}" onclick="mdockGo('${it.page}')"><span class="mso">${it.icon}</span>${it.page === 'todo' ? '<span class="md-badge" id="md-todo-badge" hidden></span>' : it.page === 'admin' ? '<span class="md-badge" id="md-admin-badge" hidden></span>' : ''}</button>`).join('')}</div>`).join('');
   document.getElementById('mdock-dots').innerHTML = pages.length > 1 ? pages.map((_, i) => `<button aria-label="Menu page ${i + 1}" onclick="mdockPage(${i})"${i ? '' : ' class="on"'}></button>`).join('') : '';
   document.getElementById('mdock-acc-email').textContent = currentUser?.email || '—';
-  document.getElementById('mdock-acc-role').textContent = currentUser?.email === MASTER_EMAIL ? 'Administrator' : 'Staff';
+  document.getElementById('mdock-acc-role').textContent = `${ROLE_LABEL[PROP.role]} · ${PROP.name}`;
   const tb = document.getElementById('todo-badge'); setTodoBadge(tb && !tb.hidden ? parseInt(tb.textContent) || 0 : 0);
+  if (IS_ADMIN) setAdminBadge();
   mdockSync();
 }
 function mdockSync() {
@@ -2855,8 +3121,8 @@ function toggleNav(open) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleNav(false); });
 
 function showPage(page, btn) {
-  // Guard admin
-  if ((page === 'admin' || page === 'settings') && currentUser?.email !== MASTER_EMAIL) return;
+  if (page === 'admin' && !IS_ADMIN) return;
+  if (['settings', 'report', 'finance'].includes(page) && !canManage()) return;
   toggleNav(false);
   window.scrollTo(0, 0);
 
@@ -2872,8 +3138,8 @@ function showPage(page, btn) {
   else refreshTodoBadge();
   if (page === 'report' || page === 'finance') { rpSection(page === 'finance' ? 'fin' : 'perf'); loadReport(); }
   if (page === 'reservations') { showScreen('res-summary'); loadResSummary(); }
-  if (page === 'settings')     { loadChannels(); loadRooms(); loadGoogleStatus(); loadBankSettings(); loadBackupInfo(); }
-  if (page === 'admin')        loadUserList();
+  if (page === 'settings')     { loadProfile(); loadTeam(); loadChannels(); loadRooms(); loadGoogleStatus(); loadBankSettings(); loadBackupInfo(); }
+  if (page === 'admin')        loadProperties();
   if (page === 'calendar')     loadAvailability();
 }
 
@@ -2920,103 +3186,287 @@ document.getElementById('modal-confirm-btn').addEventListener('click', () => {
 });
 
 /* ══════════════════════════════════════════════════════════
-   ADMIN: USER MANAGEMENT
+   ADMIN: PROPERTIES (Main Admin only)
 ══════════════════════════════════════════════════════════ */
-// All user management goes through the "admin-users" Supabase Edge Function.
-// It runs on Supabase's servers with the Service Role key, so that key is never
-// in this website. The function only accepts requests from MASTER_EMAIL.
-async function adminUsers(body) {
-  const { data, error } = await db.functions.invoke('admin-users', { body });
-  if (error) {
-    let msg = error.message;
-    try { const b = await error.context.json(); if (b && b.error) msg = b.error; } catch (_) {}
-    return { data: null, error: msg };
-  }
-  return { data, error: null };
-}
-
 function escHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+const PROP_STATUS = {
+  setup:     { label: 'Setup',       cls: 'warn', note: 'Only the owner and you can open it. Connect its Google account in Settings before changing this.' },
+  trial:     { label: 'Trial',       cls: 'good', note: 'Everything works, for owner and staff. The 1-month trial starts today unless you fill in a date.' },
+  active:    { label: 'Active',      cls: 'good', note: 'Everything works, for owner and staff.' },
+  grace:     { label: 'Payment due', cls: 'warn', note: 'Everything still works while you wait for the payment.' },
+  view_only: { label: 'View only',   cls: 'bad',  note: 'Owner and staff can look, but not add or change anything.' },
+  archived:  { label: 'Archived',    cls: 'bad',  note: 'Owner and staff can no longer open it. The data is kept.' },
+};
+let _props = [], _pfId = null;
+/* ── Plan: trial, payments, view only ── */
+const isoDaysBetween = (a, b) => dayNum(b) - dayNum(a);
+const planDue = p => [p.trial_ends, p.paid_until].filter(Boolean).sort().pop() || null;   // last covered day
+const GRACE_DAYS = 7, VIEW_ONLY_DAYS = 30, DELETE_DAYS = 90;
+// What the Main Admin should decide next; nothing changes by itself
+function planAdvice(p) {
+  const due = planDue(p), late = due ? isoDaysBetween(due, p.today) : 0, days = n => `${n} day${n === 1 ? '' : 's'}`;
+  if (p.status === 'archived') {
+    const n = p.archived_at ? Math.floor((Date.now() - Date.parse(p.archived_at)) / 86400000) : 0;
+    return n >= DELETE_DAYS ? { text: `Archived ${days(n)} ago. The data can now be deleted.`, del: true } : null;
+  }
+  if (!due || p.status === 'setup') return null;
+  const what = p.paid_until && p.paid_until === due ? 'Payment' : 'Trial';
+  if (['trial', 'active'].includes(p.status) && late > 0) return { text: `${what} ended ${days(late)} ago (${fmtDateLong(due)}).`, to: 'grace' };
+  if (p.status === 'grace' && late > GRACE_DAYS) return { text: `Not paid for ${days(late)}. The ${GRACE_DAYS} days' grace is over.`, to: 'view_only' };
+  if (p.status === 'view_only' && late > GRACE_DAYS + VIEW_ONLY_DAYS) return { text: `Not paid for ${days(late)}.`, to: 'archived' };
+  if (['trial', 'active'].includes(p.status) && late >= -7) return { text: `${what} ends ${late === 0 ? 'today' : 'in ' + days(-late)} (${fmtDateLong(due)}). Ask for the payment.`, soon: true };
+  return null;
+}
+function setAdminBadge() {
+  const n = _props.filter(p => planAdvice(p)).length, b = document.getElementById('admin-badge');
+  b.textContent = n; b.hidden = !n;
+  const m = document.getElementById('md-admin-badge'); if (m) { m.textContent = n; m.hidden = !n; }
+}
+async function refreshAdminBadge() {
+  if (!IS_ADMIN) return;
+  const { data } = await db.rpc('admin_property_overview');
+  if (data) { _props = data; setAdminBadge(); }
+}
+// Owner: plan card and message. Staff: only the view-only message.
+async function loadPlan() {
+  let plan = null;
+  if (canManage()) plan = (await db.from('property_plans').select('*').eq('property_id', PROP.id).maybeSingle()).data;
+  PROP.plan = plan;
+  const bar = document.getElementById('plan-bar'), due = plan && planDue(plan), left = due ? isoDaysBetween(baliToday(), due) : null;
+  let msg = '';
+  if (PROP.status === 'view_only') msg = 'This property is view only: you can look and export, but not add or change anything. Contact Evansen PMS.';
+  else if (canManage() && PROP.status === 'grace') msg = `The payment for Evansen PMS is due${due ? ' since ' + fmtDateLong(due) : ''}. Please pay to keep adding and changing bookings.`;
+  else if (canManage() && PROP.status === 'trial' && left !== null && left >= 0 && left <= 7) msg = `Your trial ends ${left === 0 ? 'today' : 'on ' + fmtDateLong(due)}. Contact Evansen PMS to continue.`;
+  bar.textContent = msg; bar.hidden = !msg; bar.classList.toggle('stop', PROP.status === 'view_only');
+  renderPlan();
+}
+function renderPlan() {
+  const p = PROP.plan || {}, fact = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
+  document.getElementById('plan-facts').innerHTML = fact('Status', PROP_STATUS[PROP.status].label) + fact('Rooms', `Up to ${PROP.max_rooms}`)
+    + (p.trial_ends && !p.paid_until ? fact('Trial ends', fmtDateLong(p.trial_ends)) : '') + (p.paid_until ? fact('Paid until', fmtDateLong(p.paid_until)) : '')
+    + (Number(p.monthly_price) > 0 ? fact('Monthly price', idr(p.monthly_price)) : '');
+}
+// The Main Admin may change the status while someone has the app open
+async function refreshPropertyStatus() {
+  const { data } = await db.from('properties').select('status, max_rooms').eq('id', PROP.id).maybeSingle();
+  if (data && (data.status !== PROP.status || data.max_rooms !== PROP.max_rooms)) { Object.assign(PROP, data); loadPlan(); }
+}
+const moneyInput = el => { const n = el.value.replace(/\D/g, ''); el.value = n ? Number(n).toLocaleString('id-ID') : ''; };
+const moneyValue = id => Number(document.getElementById(id).value.replace(/\D/g, '')) || null;
 
-async function inviteUser() {
-  const email    = document.getElementById('invite-email').value.trim();
-  const password = document.getElementById('invite-password').value.trim();
-  const feedback = document.getElementById('invite-feedback');
-  const btn      = document.querySelector('button[onclick="inviteUser()"]');
-
-  if (!email || !password) { showToast('Email and password are required'); return; }
-  if (password.length < 6) { showToast('Password must be at least 6 characters'); return; }
-
-  feedback.style.display = 'none';
-  if (btn) btn.disabled = true;
-  const { error } = await adminUsers({ action: 'create', email, password });
-  if (btn) btn.disabled = false;
-
-  if (error) { showToast('Error: ' + error); return; }
-  showToast('User created — they can sign in now ✓');
-
-  document.getElementById('invite-email').value = '';
-  document.getElementById('invite-password').value = '';
-  loadUserList();
+async function setPropertyStatus(id, status) {
+  const p = _props.find(x => x.id === id), st = PROP_STATUS[status];
+  if (!await showModal(`Change ${p.name} to ${st.label}?`, st.note, `Set to ${st.label}`, ['view_only', 'archived'].includes(status) ? 'btn-danger' : 'btn-primary')) return;
+  const { error } = await db.rpc('admin_save_property', { p_id: id, p_name: p.name, p_max_rooms: p.max_rooms, p_timezone: p.timezone, p_status: status,
+    p_trial_ends: p.trial_ends, p_paid_until: p.paid_until, p_monthly_price: p.monthly_price });
+  showToast(error ? 'Error: ' + error.message : 'Status changed ✓');
+  afterPropertyChange(id);
+}
+async function afterPropertyChange(id) {
+  if (PROP && id === PROP.id) await refreshPropertyStatus();
+  if (PROP && id === PROP.id) loadPlan();
+  loadProperties();
+}
+let _payId = null;
+function openPayment(id) {
+  _payId = id;
+  const p = _props.find(x => x.id === id);
+  document.getElementById('py-who').textContent = `${p.name}. ${planDue(p) ? 'Covered until ' + fmtDateLong(planDue(p)) + '.' : 'No trial or payment yet.'}`;
+  document.getElementById('py-date').value = p.today; document.getElementById('py-date').max = p.today;
+  document.getElementById('py-months').value = 1;
+  document.getElementById('py-amount').value = p.monthly_price ? Number(p.monthly_price).toLocaleString('id-ID') : '';
+  document.getElementById('py-notes').value = '';
+  document.getElementById('py-error').hidden = true;
+  payPreview(); loadPayments();
+  document.getElementById('pay-modal').classList.add('show');
+}
+function payPreview() {
+  const p = _props.find(x => x.id === _payId), m = Number(document.getElementById('py-months').value);
+  document.getElementById('py-preview').textContent = m >= 1 && m <= 24 ? `Paid until ${fmtDateLong(addMonthsISO(planDue(p) || document.getElementById('py-date').value || p.today, m))}. The property becomes Active.` : '';
+}
+async function loadPayments() {
+  const { data } = await db.rpc('admin_payments', { p_property: _payId });
+  document.getElementById('py-list').innerHTML = (data || []).map(x => `<div class="pay-row"><div><b>${idr(x.amount)}</b> · ${fmtDateLong(x.paid_on)}<small>${x.months} month${x.months === 1 ? '' : 's'}${x.notes ? ' · ' + escHtml(x.notes) : ''}</small></div><button class="btn-ghost" onclick="removePayment('${x.id}')">Remove</button></div>`).join('');
+}
+async function savePayment() {
+  const err = document.getElementById('py-error'), btn = document.getElementById('py-save'), fail = m => { err.textContent = m; err.hidden = false; };
+  const amount = moneyValue('py-amount'), months = Number(document.getElementById('py-months').value);
+  err.hidden = true;
+  if (!amount) return fail('Enter the amount.');
+  if (!Number.isInteger(months) || months < 1 || months > 24) return fail('Months must be a whole number from 1 to 24.');
+  btn.disabled = true;
+  const { data, error } = await db.rpc('admin_add_payment', { p_property: _payId, p_paid_on: document.getElementById('py-date').value || null, p_amount: amount, p_months: months, p_notes: document.getElementById('py-notes').value });
+  btn.disabled = false;
+  if (error) return fail(error.message);
+  document.getElementById('pay-modal').classList.remove('show');
+  showToast('Payment recorded ✓ Paid until ' + fmtDateLong(data));
+  afterPropertyChange(_payId);
+}
+async function removePayment(id) {
+  document.getElementById('pay-modal').classList.remove('show');
+  if (!await showModal('Remove this payment?', 'Use this for a payment entered by mistake. Its months are taken off again. The status stays as it is.', 'Remove')) return;
+  const { error } = await db.rpc('admin_remove_payment', { p_id: id });
+  showToast(error ? 'Error: ' + error.message : 'Payment removed');
+  afterPropertyChange(_payId);
+}
+let _delId = null;
+function openDelete(id) {
+  _delId = id;
+  const p = _props.find(x => x.id === id);
+  document.getElementById('dl-text').textContent = `This deletes ${p.name} with all its bookings, payments and logins. It cannot be undone. Files and backups in the property's own Google Drive stay there.`;
+  document.getElementById('dl-name').value = '';
+  document.getElementById('dl-error').hidden = true;
+  document.getElementById('del-modal').classList.add('show');
+}
+async function deleteProperty() {
+  const btn = document.getElementById('dl-go'), box = document.getElementById('dl-error');
+  btn.disabled = true;
+  const err = await teamFn('delete-property', { property_id: _delId, name: document.getElementById('dl-name').value });
+  btn.disabled = false;
+  if (err) { box.textContent = err; box.hidden = false; return; }
+  document.getElementById('del-modal').classList.remove('show');
+  if (_delId === PROP.id) return switchProperty();
+  showToast('Property deleted');
+  loadProperties();
 }
 
-async function loadUserList() {
-  const list = document.getElementById('user-list');
-  list.innerHTML = '<div class="empty-state">Loading…</div>';
-
-  const { data, error } = await adminUsers({ action: 'list' });
-  if (error) {
-    list.innerHTML = `<div class="empty-state">Could not load users: ${escHtml(error)}</div>`;
-    return;
-  }
-
-  const users = (data && data.users) || [];
-  if (users.length === 0) {
-    list.innerHTML = '<div class="empty-state">No users found.</div>';
-    return;
-  }
-
-  // Master admin first, then newest first
-  users.sort((a, b) => (b.email === MASTER_EMAIL) - (a.email === MASTER_EMAIL) || String(b.created_at).localeCompare(String(a.created_at)));
-
-  list.innerHTML = users.map(u => {
-    const isMaster = u.email === MASTER_EMAIL;
-    const lastIn = u.last_sign_in_at ? fmtDate(u.last_sign_in_at.slice(0,10)) : 'Never';
-    return `
-      <div class="user-card">
-        <div class="user-avatar ${isMaster ? 'master' : ''}">
-          <span class="mso">person</span>
-        </div>
-        <div>
-          <div class="user-name">${escHtml(u.email)}</div>
-          <div class="user-email">Created ${fmtDate(u.created_at?.slice(0,10))} · Last sign-in ${lastIn}</div>
-        </div>
-        <span class="user-role-chip ${isMaster ? 'role-master' : 'role-user'}">
-          ${isMaster ? 'Master Admin' : 'Staff'}
-        </span>
-        ${isMaster ? '' : `<button class="btn-danger" data-id="${escHtml(u.id)}" data-email="${escHtml(u.email)}" onclick="deleteUser(this.dataset.id, this.dataset.email)"><span class="mso" style="font-size:15px">person_remove</span>Revoke</button>`}
-      </div>`;
-  }).join('');
+async function loadProperties() {
+  const box = document.getElementById('prop-list');
+  const { data, error } = await db.rpc('admin_property_overview');
+  if (error) { box.innerHTML = `<div class="empty-state">Could not load the properties: ${escHtml(error.message)}</div>`; return; }
+  _props = data; setAdminBadge();
+  const day = v => v ? fmtDateLong(new Date(v).toLocaleDateString('en-CA')) : null;
+  box.innerHTML = data.length ? data.map(p => {
+    const st = PROP_STATUS[p.status], adv = planAdvice(p), due = planDue(p);
+    return `<div class="prop-card">
+      <div><div class="prop-name">${escHtml(p.name)}<span class="st-chip ${st.cls}">${st.label}</span></div>
+        <div class="prop-owner">${p.owners ? 'Owner: ' + escHtml(p.owners) : 'No owner added yet'}</div></div>
+      <div class="prop-btns"><button class="btn-ghost" onclick="openPropertyForm('${p.id}')">Edit</button>${p.status !== 'setup' ? `<button class="btn-ghost" onclick="openPayment('${p.id}')">Payment</button>` : ''}${p.status === 'archived' ? `<button class="btn-danger" onclick="openDelete('${p.id}')">Delete</button>` : ''}${p.id === PROP.id
+        ? '<button class="btn-ghost" disabled>Current</button>' : `<button class="btn-primary" onclick="openProperty('${p.id}')">Open</button>`}</div>
+      ${adv ? `<div class="prop-alert"><span>${adv.text}</span>${adv.to ? `<button class="btn-ghost" onclick="setPropertyStatus('${p.id}','${adv.to}')">Set to ${PROP_STATUS[adv.to].label}</button>` : ''}</div>` : ''}
+      <div class="prop-facts">
+        <div><small>${p.paid_until ? 'Paid until' : 'Trial ends'}</small><b>${due ? fmtDateLong(due) : 'No end date'}</b></div>
+        <div><small>Rooms</small><b>${p.rooms} of ${p.max_rooms}</b></div>
+        <div><small>Last activity</small><b>${day(p.last_activity) || 'None yet'}</b></div>
+        <div><small>Google</small><b>${p.google ? escHtml(p.google) : 'Not connected'}</b></div>
+        <div><small>Last backup</small><b>${day(p.last_backup) || 'None yet'}</b></div>
+      </div></div>`;
+  }).join('') : '<div class="empty-state">No properties yet.</div>';
+}
+function openPropertyForm(id) {
+  _pfId = id || null;
+  const p = _props.find(x => x.id === id) || { name: '', max_rooms: 5, timezone: 'Asia/Makassar', status: 'setup' };
+  document.getElementById('pf-title').textContent = id ? 'Edit property' : 'New property';
+  document.getElementById('pf-name').value = p.name;
+  document.getElementById('pf-rooms').value = p.max_rooms;
+  document.getElementById('pf-tz').value = p.timezone;
+  const st = document.getElementById('pf-status');
+  st.innerHTML = Object.entries(PROP_STATUS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+  st.value = p.status;
+  st.disabled = !id;   // a new property always starts in Setup
+  st.onchange = () => { document.getElementById('pf-status-note').textContent = PROP_STATUS[st.value].note; };
+  st.onchange();
+  document.getElementById('pf-plan').hidden = !id;
+  document.getElementById('pf-trial').value = p.trial_ends || '';
+  document.getElementById('pf-paid').value = p.paid_until || '';
+  document.getElementById('pf-price').value = p.monthly_price ? Number(p.monthly_price).toLocaleString('id-ID') : '';
+  document.getElementById('pf-error').hidden = true;
+  document.getElementById('prop-modal').classList.add('show');
+}
+function closePropertyForm() { document.getElementById('prop-modal').classList.remove('show'); }
+async function savePropertyForm() {
+  const err = document.getElementById('pf-error'), btn = document.getElementById('pf-save');
+  const fail = m => { err.textContent = m; err.hidden = false; };
+  const name = document.getElementById('pf-name').value.trim(), rooms = Number(document.getElementById('pf-rooms').value);
+  err.hidden = true;
+  if (!name) return fail('Enter the property name.');
+  if (!Number.isInteger(rooms) || rooms < 1 || rooms > 500) return fail('The room limit must be a whole number from 1 to 500.');
+  btn.disabled = true;
+  const { error } = await db.rpc('admin_save_property', { p_id: _pfId, p_name: name, p_max_rooms: rooms,
+    p_timezone: document.getElementById('pf-tz').value, p_status: document.getElementById('pf-status').value,
+    p_trial_ends: document.getElementById('pf-trial').value || null, p_paid_until: document.getElementById('pf-paid').value || null, p_monthly_price: moneyValue('pf-price') });
+  btn.disabled = false;
+  if (error) return fail(error.message);
+  closePropertyForm();
+  showToast(_pfId ? 'Property saved ✓' : 'Property created ✓');
+  if (!PROP) return openPicker();
+  await loadMyProperties().catch(() => {});
+  if (_pfId === PROP.id) { PROP = _myProps.find(p => p.id === PROP.id) || PROP; loadPlan(); ['sidebar-property', 'topbar-prop'].forEach(i => { document.getElementById(i).textContent = PROP.name; }); buildMobileDock(); }
+  loadProperties();
 }
 
-async function deleteUser(userId, email) {
-  const confirmed = await showModal(
-    'Revoke Access',
-    `Remove "${email}" from the system? They will no longer be able to sign in.`
-  );
-  if (!confirmed) return;
-
-  const { error } = await adminUsers({ action: 'delete', userId });
-  if (error) { showToast('Error: ' + error); return; }
-  showToast('User removed ✓');
-  loadUserList();
+/* ══════════════════════════════════════════════════════════
+   TEAM (Settings) — logins for the open property.
+   Changes go through the "admin-users" Supabase Edge Function, which checks the caller's role again.
+══════════════════════════════════════════════════════════ */
+let _team = [], _pwUser = null;
+async function teamFn(action, body) {
+  const { error } = await db.functions.invoke('admin-users', { body: { action, property_id: PROP.id, ...body } }).then(r => r.error ? r : { data: r.data });
+  if (!error) return null;
+  let msg = error.message;
+  try { const b = await error.context.json(); if (b && b.error) msg = b.error; } catch (_) {}
+  return msg;
+}
+async function loadTeam() {
+  document.getElementById('team-role-field').style.display = IS_ADMIN ? '' : 'none';
+  const box = document.getElementById('team-list');
+  const { data, error } = await db.rpc('team_list');
+  if (error) { box.innerHTML = `<div class="empty-state">Could not load the team: ${escHtml(error.message)}</div>`; return; }
+  _team = data;
+  box.innerHTML = data.length ? data.map((m, i) => {
+    const mayEdit = IS_ADMIN || m.role === 'staff', mayPw = mayEdit && (IS_ADMIN || !m.shared);
+    return `<div class="team-row">
+      <div><b>${escHtml(m.email)}</b><small>${m.last_sign_in_at ? 'Last sign-in ' + fmtDateLong(new Date(m.last_sign_in_at).toLocaleDateString('en-CA')) : 'Has not signed in yet'}${m.shared && mayEdit ? ' · also used at another property' : ''}</small></div>
+      <span class="st-chip ${m.role === 'owner' ? 'good' : ''}">${ROLE_LABEL[m.role]}</span>
+      ${mayEdit ? `<div class="team-btns">${mayPw ? `<button class="btn-ghost" onclick="openPasswordForm(${i})">Set password</button>` : ''}<button class="btn-danger" onclick="teamRemove(${i})">Remove</button></div>` : ''}
+    </div>`;
+  }).join('') : '<p class="rd-muted">Nobody added yet.</p>';
+}
+async function teamAdd() {
+  const em = document.getElementById('team-email'), pw = document.getElementById('team-password'), btn = document.getElementById('team-add-btn');
+  if (!em.value.trim()) { showToast('Enter the email'); return; }
+  btn.disabled = true;
+  const err = await teamFn('add', { email: em.value.trim(), password: pw.value, role: IS_ADMIN ? document.getElementById('team-role').value : 'staff' });
+  btn.disabled = false;
+  if (err) { showToast(err); return; }
+  em.value = ''; pw.value = '';
+  showToast('Added to the team ✓');
+  loadTeam();
+}
+async function teamRemove(i) {
+  const m = _team[i];
+  const ok = await showModal('Remove from the team', m.shared
+    ? `${m.email} will no longer be able to open ${PROP.name}. Their login still works at their other property.`
+    : `${m.email} will no longer be able to open ${PROP.name}, and their login is deleted. Bookings they made stay.`, 'Remove');
+  if (!ok) return;
+  const err = await teamFn('remove', { user_id: m.user_id });
+  showToast(err || 'Removed ✓');
+  loadTeam();
+}
+function openPasswordForm(i) {
+  _pwUser = _team[i];
+  document.getElementById('pw-who').textContent = `For ${_pwUser.email}. Give them the new password yourself; the old one stops working.`;
+  document.getElementById('pw-new').value = '';
+  document.getElementById('pw-error').hidden = true;
+  document.getElementById('pw-modal').classList.add('show');
+}
+function closePasswordForm() { document.getElementById('pw-modal').classList.remove('show'); document.getElementById('pw-new').value = ''; }
+async function savePassword() {
+  const btn = document.getElementById('pw-save'), box = document.getElementById('pw-error');
+  btn.disabled = true;
+  const err = await teamFn('password', { user_id: _pwUser.user_id, password: document.getElementById('pw-new').value });
+  btn.disabled = false;
+  if (err) { box.textContent = err; box.hidden = false; return; }
+  closePasswordForm();
+  showToast('New password saved ✓');
 }
 
 /* ══════════════════════════════════════════════════════════
    DASHBOARD
 ══════════════════════════════════════════════════════════ */
-/* ── Dashboard: always the current month (Bali time) ───────── */
+/* ── Dashboard: always the current month (property time) ───────── */
 let _dashFrom = null, _dashTo = null;
 const _pad2 = n => String(n).padStart(2, '0');
 function localISO(d) { return `${d.getFullYear()}-${_pad2(d.getMonth() + 1)}-${_pad2(d.getDate())}`; }
@@ -3269,6 +3719,9 @@ async function loadRooms() {
     db.from('reservations').select('room_name'),
   ]);
   _roomsCache = data || [];
+  const left = PROP.max_rooms - _roomsCache.length;
+  document.getElementById('room-limit-note').textContent = `${_roomsCache.length} of ${PROP.max_rooms} rooms used.` + (left > 0 ? '' : IS_ADMIN ? ' Raise the limit on the Admin page to add more.' : ' Contact Evansen PMS to add more.');
+  document.getElementById('new-room').disabled = left <= 0;
   const counts = {};
   (res || []).forEach(r => { counts[r.room_name] = (counts[r.room_name] || 0) + 1; });
   const list = document.getElementById('room-list');
@@ -4136,8 +4589,8 @@ async function googleFn(action, data, raw) {
   const { data: { session } } = await db.auth.getSession();
   const headers = { Authorization: 'Bearer ' + (session?.access_token || ''), apikey: SUPABASE_ANON_KEY };
   let body;
-  if (data instanceof FormData) { data.append('action', action); body = data; }
-  else { headers['Content-Type'] = 'application/json'; body = JSON.stringify({ action, ...(data || {}) }); }
+  if (data instanceof FormData) { data.append('action', action); data.append('property_id', PROP.id); body = data; }
+  else { headers['Content-Type'] = 'application/json'; body = JSON.stringify({ action, property_id: PROP?.id, ...(data || {}) }); }
   const r = await fetch(GOOGLE_FN_URL, { method: 'POST', headers, body });
   if (raw && r.ok) return r;
   const j = await r.json().catch(() => ({}));
@@ -4148,9 +4601,8 @@ async function googleFn(action, data, raw) {
 /* ── Settings: connect / disconnect (admin only) ─────────── */
 async function loadGoogleStatus() {
   const sec = document.getElementById('google-section'), box = document.getElementById('google-status');
-  const isAdmin = currentUser?.email === MASTER_EMAIL;
-  sec.style.display = isAdmin ? '' : 'none';
-  if (!isAdmin) return;
+  sec.style.display = IS_ADMIN ? '' : 'none';
+  if (!IS_ADMIN) return;
   try { _gStatus = await googleFn('status'); }
   catch (e) { box.innerHTML = `<div class="g-row"><span class="mso" style="color:#b42318">error</span><div><b>Could not check the Google connection</b><small>${escHtml(e.message)}</small></div></div>`; return; }
   const s = _gStatus;
@@ -4159,23 +4611,23 @@ async function loadGoogleStatus() {
     : s.connected
       ? `<div class="g-row"><span class="mso" style="color:#065f46">check_circle</span><div><b>Connected</b><span class="g-email">${escHtml(s.email || '')}</span><small>Since ${fmtDateTime(s.connected_at)}</small></div>
            <div class="g-actions"><button class="btn-ghost" onclick="connectGoogle()">Reconnect</button><button class="btn-danger" onclick="disconnectGoogle()">Disconnect</button></div></div>`
-      : `<div class="g-row"><span class="mso" style="color:var(--secondary)">link_off</span><div><b>Not connected</b><small>Connect ${escHtml(MASTER_EMAIL)} to start storing booking documents.</small></div>
+      : `<div class="g-row"><span class="mso" style="color:var(--secondary)">link_off</span><div><b>Not connected</b><small>Connect this property's own Google account for documents, emails, calendar and backup.</small></div>
            <div class="g-actions"><button class="btn-primary" onclick="connectGoogle()"><span class="mso">link</span>Connect Google account</button></div></div>`;
   loadCalendarStatus();
 }
 /* ── Settings: Google Calendar sync (admin only) ─────────── */
 async function loadCalendarStatus() {
   const box = document.getElementById('gcal-box');
-  if (!box || currentUser?.email !== MASTER_EMAIL || !_gStatus?.connected) { if (box) box.innerHTML = ''; return; }
+  if (!box || !IS_ADMIN || !_gStatus?.connected) { if (box) box.innerHTML = ''; return; }
   let c;
   try { c = await googleFn('cal-status'); } catch (e) { box.innerHTML = ''; return; }
   const head = `<div class="g-row"><span class="mso" style="color:${c.calendar_on && !c.last_error ? '#065f46' : c.last_error ? '#b42318' : 'var(--secondary)'}">calendar_month</span><div><b>Booking calendar</b>`;
   box.innerHTML = !c.scope_ok
-    ? `${head}<small>Calendar permission not given yet. Click Reconnect above and allow "Google Calendar" to show bookings in the "Evansen Bookings" calendar.</small></div></div>`
+    ? `${head}<small>Calendar permission not given yet. Click Reconnect above and allow "Google Calendar" to show bookings in the "${escHtml(PROP.name)} Bookings" calendar.</small></div></div>`
     : !c.calendar_on
-      ? `${head}<small>Permission given. Turn it on to create the "Evansen Bookings" calendar and add all current and future bookings.</small></div>
+      ? `${head}<small>Permission given. Turn it on to create the "${escHtml(PROP.name)} Bookings" calendar and add all current and future bookings.</small></div>
            <div class="g-actions"><button class="btn-primary" id="gcal-btn" onclick="syncCalendarAll()"><span class="mso">event_available</span>Turn on calendar</button></div></div>`
-      : `${head}<small>"Evansen Bookings" updates automatically whenever a booking or payment changes.${c.last_sync_at ? ` Last update ${fmtDateTime(c.last_sync_at)}.` : ''}</small>
+      : `${head}<small>"${escHtml(PROP.name)} Bookings" updates automatically whenever a booking or payment changes.${c.last_sync_at ? ` Last update ${fmtDateTime(c.last_sync_at)}.` : ''}</small>
            ${c.last_error ? `<small style="color:#b42318">Last problem: ${escHtml(c.last_error)}</small>` : ''}</div>
            <div class="g-actions"><button class="btn-ghost" id="gcal-btn" onclick="syncCalendarAll()"><span class="mso">sync</span>Re-sync all</button></div></div>`;
 }
@@ -4229,7 +4681,7 @@ async function loadDocs(reservationId) {
         </div>` : ''}
     </div>
     <div id="doc-progress" class="rd-muted" style="display:none"></div>
-    ${!ready ? `<p class="rd-muted">${status && status.configured ? 'Google Drive is not connected yet.' : 'Google Drive is not set up yet.'} ${currentUser?.email === MASTER_EMAIL ? 'Connect it in <a href="#" onclick="showPage(\'settings\', navBtn(\'settings\'));return false">Settings</a>.' : 'Ask the administrator to connect it.'}</p>` : ''}
+    ${!ready ? `<p class="rd-muted">${status && status.configured ? 'Google Drive is not connected yet.' : 'Google Drive is not set up yet.'} ${IS_ADMIN ? 'Connect it in <a href="#" onclick="showPage(\'settings\', navBtn(\'settings\'));return false">Settings</a>.' : 'Ask the administrator to connect it.'}</p>` : ''}
     ${list.length ? `<div class="doc-list">${list.map(f => {
       const ic = docIcon(f);
       return `<div class="doc-item">
@@ -4344,8 +4796,8 @@ function statusChip(status) {
   const s = status || 'New Reservation';
   return `<span class="st-chip ${RES_STATUSES[s] || 'st-new'}">${escHtml(s)}</span>`;
 }
-/* ── Dates in Bali time ── */
-const baliToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });   // YYYY-MM-DD
+/* ── Today, in the property's own time zone ── */
+const baliToday = () => new Date().toLocaleDateString('en-CA', { timeZone: PROP?.timezone || 'Asia/Makassar' });   // YYYY-MM-DD
 const isoPlus = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // Room nights / revenue count for every stay except Cancelled and No Show (those count as 0).
 // A No Show's room payment is moved to Misc Payment by the daily job once its departure date has passed.
@@ -4729,22 +5181,94 @@ function renderReservationDetail() {
 }
 
 /* ══════════════════════════════════════════════════════════
+   PROPERTY PROFILE (Settings) — what guests see
+══════════════════════════════════════════════════════════ */
+const PROFILE_FIELDS = { tagline: 'pp-tagline', address: 'pp-address', phone: 'pp-phone', email: 'pp-email', map_url: 'pp-map', arrival_info: 'pp-arrival' };
+function loadProfile() {
+  document.getElementById('pp-name').value = PROP.name;
+  document.getElementById('pp-name-note').textContent = IS_ADMIN ? 'Change it on the Admin page.' : 'Ask Evansen PMS to change it.';
+  for (const [k, id] of Object.entries(PROFILE_FIELDS)) document.getElementById(id).value = PROP[k] || '';
+  document.getElementById('pp-error').hidden = true;
+  renderLogo();
+}
+function renderLogo() {
+  document.getElementById('pp-logo-box').innerHTML = PROP.logo_url ? `<img src="${escHtml(PROP.logo_url)}" alt="Logo">` : '<span class="mso">image</span>';
+  document.getElementById('pp-logo-btn').textContent = PROP.logo_url ? 'Change logo' : 'Choose logo';
+  document.getElementById('pp-logo-del').hidden = !PROP.logo_url;
+}
+// Saves, then keeps the open property up to date so the next invoice or message uses it
+async function updateProfile(v) {
+  const { data, error } = await db.from('properties').update(v).eq('id', PROP.id).select('id');
+  if (error) return error.message;
+  if (!data.length) return 'This property is view only, so changes are not saved.';
+  Object.assign(PROP, v);
+  return null;
+}
+async function saveProfile() {
+  const box = document.getElementById('pp-error'), btn = document.getElementById('pp-save');
+  const fail = m => { box.textContent = m; box.hidden = false; };
+  box.hidden = true;
+  const v = {};
+  for (const [k, id] of Object.entries(PROFILE_FIELDS)) v[k] = document.getElementById(id).value.trim() || null;
+  if (v.phone && (!/^[0-9+() -]{8,25}$/.test(v.phone) || waNumber(v.phone).length < 9)) return fail('The WhatsApp number does not look right. Use numbers only, for example 0812 3456 7890.');
+  if (v.email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(v.email)) return fail('The email address does not look right.');
+  if (v.map_url && !/^https:\/\/[^\s"<>]+$/.test(v.map_url)) return fail('The Google Maps link must start with https://. In Google Maps, use Share, then Copy link.');
+  btn.disabled = true;
+  const err = await updateProfile(v);
+  btn.disabled = false;
+  if (err) return fail(err);
+  showToast('Profile saved ✓');
+}
+// Any picture becomes a square PNG of 320 px, so it is light and works in every mail app
+async function squarePng(file) {
+  const img = await createImageBitmap(file), S = 320, k = S / Math.max(img.width, img.height);
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const w = img.width * k, h = img.height * k;
+  c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('This picture cannot be used.')), 'image/png'));
+}
+const logoPath = url => (String(url || '').match(/\/logos\/([^?]+)$/) || [])[1];
+async function uploadLogo(input) {
+  const file = input.files[0]; input.value = '';
+  if (!file) return;
+  const btn = document.getElementById('pp-logo-btn'); btn.disabled = true;
+  try {
+    let png; try { png = await squarePng(file); } catch (_) { throw new Error('This picture cannot be read. Use a PNG or JPG.'); }
+    const path = `${PROP.id}/logo-${Date.now()}.png`, old = logoPath(PROP.logo_url);   // new name each time, so old copies are never shown
+    const { error } = await db.storage.from('logos').upload(path, png, { contentType: 'image/png' });
+    if (error) throw error;
+    const err = await updateProfile({ logo_url: db.storage.from('logos').getPublicUrl(path).data.publicUrl });
+    if (err) { await db.storage.from('logos').remove([path]); throw new Error(err); }
+    if (old) await db.storage.from('logos').remove([old]);
+    renderLogo(); showToast('Logo saved ✓');
+  } catch (e) { showToast('Logo not saved: ' + e.message); }
+  btn.disabled = false;
+}
+async function removeLogo() {
+  if (!await showModal('Remove logo', 'New invoices and emails will show the property name without a logo.', 'Remove')) return;
+  const old = logoPath(PROP.logo_url), err = await updateProfile({ logo_url: null });
+  if (err) { showToast('Error: ' + err); return; }
+  if (old) await db.storage.from('logos').remove([old]);
+  renderLogo(); showToast('Logo removed');
+}
+
+/* ══════════════════════════════════════════════════════════
    BANK DETAILS (Settings) — printed on invoices
 ══════════════════════════════════════════════════════════ */
 const BANK_FIELDS = { bank_name: 'bank-name', account_name: 'bank-acc-name', account_number: 'bank-acc-no', swift: 'bank-swift' };
 async function getBankSettings() {
   const { data } = await db.from('app_settings').select('value').eq('key', 'bank').maybeSingle();
-  return Object.assign({ bank_name: 'Bank Mandiri', account_name: '', account_number: '', swift: '' }, data?.value || {});
+  return Object.assign({ bank_name: '', account_name: '', account_number: '', swift: '' }, data?.value || {});
 }
 async function loadBankSettings() {
-  const isAdmin = currentUser?.email === MASTER_EMAIL;
+  const isAdmin = canManage();
   const b = await getBankSettings();
   for (const [k, id] of Object.entries(BANK_FIELDS)) {
     const el = document.getElementById(id); if (!el) continue;
     el.value = b[k] || ''; el.disabled = !isAdmin;
   }
   document.getElementById('bank-save-btn').style.display = isAdmin ? '' : 'none';
-  document.getElementById('bank-note').textContent = isAdmin ? '' : 'Only the administrator can change these.';
+  document.getElementById('bank-note').textContent = isAdmin ? '' : 'Only the owner can change these.';
 }
 async function saveBankSettings() {
   const v = {};
@@ -4781,14 +5305,14 @@ function waNumber(phone) {
 
 async function buildTodos() {
   const T = baliToday(), T1 = isoPlus(T, 1), T2 = isoPlus(T, 2), T7 = isoPlus(T, 7), T14 = isoPlus(T, 14);
-  const isAdmin = currentUser?.email === MASTER_EMAIL;
+  const isAdmin = IS_ADMIN, mgr = canManage();
   const [resQ, passQ, confQ, miscQ, disQ, setQ, gStatus] = await Promise.all([
     db.from('reservations').select('*').neq('status', 'Cancelled'),
     db.from('reservation_files').select('reservation_id').eq('category', 'Passport'),
     db.from('reservation_history').select('reservation_id').eq('action', 'Confirmation email sent'),
     db.from('reservation_charges').select('reservation_id, amount, notes').like('notes', 'Cancellation charge – No Show%'),
     db.from('todo_dismissals').select('*').order('dismissed_at', { ascending: false }),
-    isAdmin ? db.from('app_settings').select('key, value').in('key', ['backup', 'bank']) : Promise.resolve({ data: [] }),
+    mgr ? db.from('app_settings').select('key, value').in('key', ['backup', 'bank']) : Promise.resolve({ data: [] }),
     isAdmin ? googleFn('status').catch(() => null) : Promise.resolve(null),
   ]);
   _folioMap = await loadFolioMap();
@@ -4845,7 +5369,7 @@ async function buildTodos() {
     // 4 · No Show — guest hasn't arrived yet
     if (st === 'No-show' && r.departure_date >= T) {
       const phone = waNumber(r.guest_phone);
-      const msg = encodeURIComponent(`Hello ${r.guest_name}, this is Evansen Co Living. We were expecting you on ${fmtDateLong(r.arrival_date)} (booking ${r.confirmation_number}). Could you let us know if you are still coming and your expected arrival time? Thank you.`);
+      const msg = encodeURIComponent(`Hello ${r.guest_name}, this is ${PROP.name}. We were expecting you on ${fmtDateLong(r.arrival_date)} (booking ${r.confirmation_number}). Could you let us know if you are still coming and your expected arrival time? Thank you.`);
       add({ key: `noshow:${r.id}:${r.arrival_date}`, group: 'urgent', icon: 'person_off', r,
             title: `No Show — expected ${fmtDateLong(r.arrival_date)}`,
             lines: ['Contact the guest to reconfirm. If they are still coming, edit the arrival date to the day they arrive.', !phone ? 'No phone number on this booking.' : ''],
@@ -4895,12 +5419,12 @@ async function buildTodos() {
   }
 
   // 11 · Administrator reminders
-  if (isAdmin) {
+  if (mgr) {
     const set = Object.fromEntries((setQ.data || []).map(x => [x.key, x.value || {}]));
     const last = set.backup?.database?.at;
     const ageDays = last ? Math.floor((Date.now() - Date.parse(last)) / 86400000) : null;
     const weekStart = isoPlus(T, -((new Date(T + 'T00:00:00').getDay() + 6) % 7));   // dismiss lasts until next Monday
-    if (ageDays === null || ageDays >= 7)
+    if (isAdmin && (ageDays === null || ageDays >= 7))
       add({ key: `backup:${weekStart}`, group: 'info', icon: 'backup', title: ageDays === null ? 'No database backup yet' : `Database backup is ${ageDays} days old`,
             lines: [last ? `Last database backup: ${fmtDateTime(last)}. A weekly backup keeps your data safe.` : 'Run a database backup to keep your data safe.'],
             actions: [{ label: 'Go to Backup', icon: 'settings', primary: true, fn: "todoSettings('backup-section')" }] });
@@ -4908,6 +5432,11 @@ async function buildTodos() {
       add({ key: 'google:disconnected', group: 'urgent', icon: 'link_off', title: 'Google account disconnected',
             lines: ['Document uploads, invoices, guest emails and backups need the Google connection.'],
             actions: [{ label: 'Reconnect', icon: 'settings', primary: true, fn: "todoSettings('google-section')" }] });
+    const gaps = [[PROP.address, 'address'], [PROP.phone, 'WhatsApp number'], [PROP.email, 'email']].filter(x => !x[0]).map(x => x[1]);
+    if (gaps.length)
+      add({ key: `profile:${gaps.join(',')}`, group: 'info', icon: 'storefront', title: 'Property profile is not complete',
+            lines: [`Missing: ${gaps.join(', ')}. Guests see these on invoices and emails.`],
+            actions: [{ label: 'Complete profile', icon: 'settings', primary: true, fn: "todoSettings('profile-section')" }] });
     const bank = set.bank || {};
     if (!String(bank.account_name || '').trim() || !String(bank.account_number || '').trim())
       add({ key: 'bank:empty', group: 'info', icon: 'account_balance', title: 'Bank details are empty on invoices',
@@ -4930,7 +5459,8 @@ function setTodoBadge(n) {
 let _todoBadgeBusy = false;
 // Keep To Do fresh: when the app comes back to the screen, and every 5 minutes
 function refreshTodoNow() {
-  if (!currentUser || document.hidden) return;
+  if (!PROP || document.hidden) return;
+  refreshPropertyStatus();
   if (document.getElementById('page-todo')?.classList.contains('active')) loadTodo();
   else refreshTodoBadge();
 }
@@ -4939,7 +5469,7 @@ window.addEventListener('focus', refreshTodoNow);
 setInterval(refreshTodoNow, 5 * 60 * 1000);
 
 async function refreshTodoBadge() {
-  if (_todoBadgeBusy || !currentUser) return;
+  if (_todoBadgeBusy || !PROP) return;
   _todoBadgeBusy = true;
   try { const t = await buildTodos(); setTodoBadge(t.visible.length); } catch (_) {} finally { _todoBadgeBusy = false; }
 }
@@ -5841,24 +6371,23 @@ function todoSettings(sectionId) {
    BACKUP (Settings) — saved to Google Drive "PMS Backup", admin only
 ══════════════════════════════════════════════════════════ */
 async function loadBackupInfo() {
-  document.getElementById('backup-section').style.display = '';
+  document.getElementById('backup-section').style.display = IS_ADMIN ? '' : 'none';
+  if (!IS_ADMIN) return;
   const { data } = await db.from('app_settings').select('value').eq('key', 'backup').maybeSingle();
   const v = data?.value || {};
   const line = e => e ? `Last backup: <b>${escHtml(fmtDateTime(e.at))}</b> by ${escHtml(e.by || '')}<br><a href="https://drive.google.com/drive/folders/${encodeURIComponent(e.folder_id)}" target="_blank" rel="noopener">Open “${escHtml(e.folder_name)}” in Drive ↗</a>` : 'No backup yet.';
   document.getElementById('bk-db-last').innerHTML = line(v.database);
-  document.getElementById('bk-web-last').innerHTML = line(v.website);
 }
-async function runBackup(kind) {
-  const isDb = kind === 'db';
-  const ok = await showModal(isDb ? 'Backup Database' : 'Backup Website',
-    `${isDb ? 'Save a copy of the whole database' : 'Save a copy of the current website version'} to Google Drive (folder "PMS Backup")?\n\nBefore you start, make sure nobody else is using the PMS, so the backup captures everything.`,
+async function runBackup() {
+  const ok = await showModal('Back up ' + PROP.name,
+    `Save a copy of this property's data to its Google Drive (folder "PMS Backup")?\n\nBefore you start, make sure nobody else is using the PMS, so the backup captures everything.`,
     'Start Backup', 'btn-primary');
   if (!ok) return;
-  const btn = document.getElementById(isDb ? 'bk-db-btn' : 'bk-web-btn');
+  const btn = document.getElementById('bk-db-btn');
   const label = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<span class="mso">hourglass_top</span>Backing up…';
   try {
-    const r = await googleFn(isDb ? 'backup-db' : 'backup-web');
+    const r = await googleFn('backup-db');
     showToast(`Backup saved: ${r.folder_name} ✓`);
   } catch (e) {
     showToast('Backup failed: ' + e.message);
@@ -5871,7 +6400,6 @@ async function runBackup(kind) {
 /* ══════════════════════════════════════════════════════════
    INVOICE — build, save to Google Drive, preview, download
 ══════════════════════════════════════════════════════════ */
-const INV_ADDRESS = ['Gang Palapa Jl. Nusa Dua', 'Ungasan, Badung, Bali 80361'];
 let _inv = null;   // { blob, name, reservationId }
 
 function loadScriptOnce(src, test) {
@@ -5903,7 +6431,7 @@ function invoiceHTML(r, room, roomIdx, bank) {
                'Partially Paid': { t: 'Partially Paid', bg: '#FEF3C7', fg: '#92400E', bd: '#FCD34D', dot: '#D97706' },
                'Unpaid':         { t: 'Unpaid',         bg: '#FEE2E2', fg: '#991B1B', bd: '#FCA5A5', dot: '#DC2626' } }[
                  fo.balance <= 0 ? 'Paid' : (fo.roomPaid + fo.extraPaidIn) > 0 ? 'Partially Paid' : 'Unpaid'];   // whole bill, not only the room
-  const issue = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Makassar' });
+  const issue = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: PROP.timezone });
   const perNight = r.rate_type !== 'total';
   const desc = room?.description || '';
   const L = 'font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#4B5563;';
@@ -5917,11 +6445,11 @@ function invoiceHTML(r, room, roomIdx, bank) {
 
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:28px;border-bottom:1px solid #E5E7EB;">
       <div style="display:flex;gap:16px;align-items:flex-start;">
-        <img src="email-logo.png" style="width:64px;height:64px;flex-shrink:0" alt="">
+        ${PROP.logo_url ? `<img src="${e(PROP.logo_url)}" crossorigin="anonymous" style="width:64px;height:64px;flex-shrink:0" alt="">` : ''}
         <div>
-          <div style="font-size:19px;font-weight:700;color:#0F382A;letter-spacing:-.01em">Evansen Co Living</div>
-          <div style="${L}font-weight:600;letter-spacing:.1em;margin-top:2px">Your safest haven after a long day</div>
-          <div style="font-size:12px;line-height:18px;color:#4B5563;margin-top:8px">${INV_ADDRESS.map(e).join('<br>')}<br>${e(MASTER_EMAIL)}</div>
+          <div style="font-size:19px;font-weight:700;color:#0F382A;letter-spacing:-.01em">${e(PROP.name)}</div>
+          ${PROP.tagline ? `<div style="${L}font-weight:600;letter-spacing:.1em;margin-top:2px">${e(PROP.tagline)}</div>` : ''}
+          <div style="font-size:12px;line-height:18px;color:#4B5563;margin-top:8px;max-width:300px">${[PROP.address, PROP.email, PROP.phone].filter(Boolean).map(e).join('<br>')}</div>
         </div>
       </div>
       <div style="text-align:right">
@@ -6014,8 +6542,8 @@ function invoiceHTML(r, room, roomIdx, bank) {
 
     <div style="flex:1"></div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-top:24px;margin-top:40px;border-top:1px solid #E5E7EB;font-size:12px;color:#4B5563">
-      <div><div style="font-weight:600;color:#111827">Thank you for choosing Evansen Co Living.</div><div style="margin-top:2px">Official invoice generated by Evansen Co Living.</div></div>
-      <div style="text-align:right;${L}font-weight:600">Questions? Contact our team<div style="text-transform:none;letter-spacing:0;font-size:12px;color:#0F382A;margin-top:2px">${e(MASTER_EMAIL)}</div></div>
+      <div><div style="font-weight:600;color:#111827">Thank you for choosing ${e(PROP.name)}.</div><div style="margin-top:2px">Official invoice generated by ${e(PROP.name)}.</div></div>
+      ${PROP.email || PROP.phone ? `<div style="text-align:right;${L}font-weight:600">Questions? Contact our team<div style="text-transform:none;letter-spacing:0;font-size:12px;color:#0F382A;margin-top:2px">${e(PROP.email || PROP.phone)}</div></div>` : ''}
     </div>
   </div>`;
 }
@@ -6061,7 +6589,7 @@ async function generateInvoice() {
       if (y > 0) pdf.addPage();
       pdf.addImage(img, 'JPEG', 0, -y, pageW, imgH);
     }
-    pdf.setProperties({ title: name.replace(/\.pdf$/, ''), author: 'Evansen Co Living' });
+    pdf.setProperties({ title: name.replace(/\.pdf$/, ''), author: PROP.name });
     const blob = pdf.output('blob');
     _inv = { blob, name, reservationId: r.id };
 
@@ -6117,7 +6645,7 @@ async function previewGuestEmail(kind) {
   modal.classList.add('show');
   try {
     const p = await googleFn('email-preview', { reservation_id: _rd.id, kind });
-    document.getElementById('mail-meta').innerHTML = `To: <b>${escHtml(p.to)}</b><br>Subject: <b>${escHtml(p.subject)}</b><br>From: <b>${escHtml(MASTER_EMAIL)}</b>`;
+    document.getElementById('mail-meta').innerHTML = `To: <b>${escHtml(p.to)}</b><br>Subject: <b>${escHtml(p.subject)}</b><br>From: <b>${escHtml(p.from || PROP.name)}</b>`;
     if (_mailKind !== kind) return;           // closed or switched while loading
     frame.srcdoc = p.html;
     sendBtn.disabled = false;

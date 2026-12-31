@@ -1,0 +1,7 @@
+select 'policies '||md5(string_agg(tablename||policyname||cmd||roles::text||coalesce(qual,'')||coalesce(with_check,''),'|' order by tablename,policyname))||' '||count(*) from pg_policies where schemaname='public'
+union all select 'functions '||md5(string_agg(proname||prosecdef||md5(prosrc),'|' order by proname))||' '||count(*) from pg_proc where pronamespace='public'::regnamespace and proname<>'rls_auto_enable'
+union all select 'triggers '||md5(string_agg(tgrelid::regclass::text||tgname,'|' order by tgrelid::regclass::text,tgname))||' '||count(*) from pg_trigger t join pg_class c on c.oid=tgrelid where not tgisinternal and relnamespace='public'::regnamespace
+union all select 'columns '||md5(string_agg(table_name||column_name||data_type||is_nullable||coalesce(column_default,''),'|' order by table_name,column_name))||' '||count(*) from information_schema.columns where table_schema='public'
+union all select 'rls-off '||count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity
+union all select 'grants '||md5(string_agg(x,'|' order by x))||' '||count(*) from (select r||c.relname||p x from pg_class c, unnest(array['anon','authenticated']) r, unnest(array['select','insert','update','delete']) p where relnamespace='public'::regnamespace and relkind='r' and has_table_privilege(r,c.oid,p)) q
+union all select 'anon-fn '||coalesce(string_agg(proname,',' order by proname),'') from pg_proc where pronamespace='public'::regnamespace and prorettype<>'trigger'::regtype and has_function_privilege('anon',oid,'execute');
