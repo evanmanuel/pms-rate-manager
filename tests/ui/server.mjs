@@ -27,6 +27,7 @@ async function rest(req,url,body){
       if(k==='limit'){limit=' limit '+Number(v);continue} if(k==='offset'||k==='columns')continue; if(k==='on_conflict'){conf=v;continue}
       const i=v.indexOf('.'),op=v.slice(0,i),val=v.slice(i+1);
       if(op==='in'){const L=[...val.slice(1,-1).matchAll(/"([^"]*)"|([^,]+)/g)].map(m=>m[1]??m[2]);w.push(L.length?`${id(k)}::text in (${L.map(P).join(',')})`:'false');}
+      else if(v==='not.is.null')w.push(`${id(k)} is not null`);
       else if(op==='is')w.push(`${id(k)} is ${val==='null'?'null':'not null'}`);
       else{const o={eq:'=',neq:'<>',lt:'<',lte:'<=',gt:'>',gte:'>=',like:'like',ilike:'ilike'}[op]; if(!o)throw new Error('shim: op '+op); w.push(`${id(k)} ${o} ${P(o.includes('like')?val.replace(/\*/g,'%'):val)}`);} }
     const W=w.length?' where '+w.join(' and '):'', T=id(path);
@@ -40,8 +41,23 @@ async function rest(req,url,body){
     if(single){ if(rows.length!==1) return [406,{code:'PGRST116',message:'no single row',details:`The result contains ${rows.length} rows`}]; rows=rows[0]; }
     return [req.method==='POST'?201:200,rows,count!=null?{'content-range':`0-0/${count}`}:{}];
   }catch(e){await c.query('rollback').catch(()=>{});return [e.code==='42501'?403:400,{code:e.code||'X',message:e.message,details:null,hint:null}]}finally{c.release()} }
+// Simulated Google: one separate Drive, mailbox and calendar per account; everything is logged with the account used
+const G={}, acc=n=>G[n]??={files:new Map(),mail:[],cals:new Map(),n:0}; const realFetch=globalThis.fetch; let limited=3;
+globalThis.fetch=async(u,o={})=>{ u=String(u?.url||u); if(!/googleapis\.com/.test(u)) return realFetch(u,o);
+  const J=(b,st=200)=>new Response(st===204?null:JSON.stringify(b),{status:st}); const url=new URL(u), h=new Headers(o.headers);
+  if(url.pathname==='/token'){const b=new URLSearchParams(o.body); if(b.get('code')){const[n,x]=b.get('code').split('|');return J({access_token:'at:'+n,refresh_token:'rt:'+n,scope:x==='partial'?'openid':'openid email https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.app.created'});} return J({access_token:'at:'+b.get('refresh_token').slice(3)});}
+  if(url.pathname==='/revoke')return J({}); const n=(h.get('authorization')||'').replace('Bearer at:',''); if(!n)return J({error:{message:'no auth'}},401); const a=acc(n);
+  if(url.pathname.includes('userinfo'))return J({email:n});
+  if(url.pathname.includes('/messages/send')){a.mail.push(Buffer.from(JSON.parse(o.body).raw,'base64url').toString());return J({id:'m'});}
+  if(url.pathname.startsWith('/upload/')){const t=await new Response(o.body).text(); const m=JSON.parse(t.match(/\r\n\r\n(\{.*?\})\r\n/s)[1]); const id=n+'-f'+(++a.n); a.files.set(id,{...m,content:t}); return J({id,name:m.name,mimeType:'x',size:9});}
+  if(url.pathname.startsWith('/drive/v3/files')){const id=url.pathname.split('/')[4]; if(!id){const id2=n+'-d'+(++a.n);a.files.set(id2,JSON.parse(o.body));return J({id:id2});} const f=a.files.get(id); if(!f)return J({},404); if(o.method==='PATCH')Object.assign(f,JSON.parse(o.body)); return url.searchParams.get('alt')?new Response('filebytes'):J({id,trashed:!!f.trashed,name:f.name});}
+  if(url.pathname.startsWith('/calendar/v3/')){const [, , ,,cal,,ev]=url.pathname.split('/').map(decodeURIComponent); if(ev&&limited-->0)return J({error:{errors:[{reason:'rateLimitExceeded'}],message:'Rate Limit Exceeded'}},403);
+    if(!cal){const id=n+'-cal'+(++a.n);a.cals.set(id,{...JSON.parse(o.body),events:new Map()});return J({id});} const c=a.cals.get(cal); if(!c)return J({},404); const isEv=url.pathname.includes('/events');
+    if(!isEv)return J({id:cal}); if(!ev){if(o.method==='POST'){const b=JSON.parse(o.body);c.events.set(b.id,b);return J(b);} return J({items:[...c.events.keys()].map(id=>({id}))});}
+    if(o.method==='DELETE'){return c.events.delete(ev)?J({},204):J({},410);} if(!c.events.has(ev))return J({},404); c.events.set(ev,JSON.parse(o.body)); return J({});}
+  return J({error:{message:'sim: '+u}},500); };
 // the real edge function, run unchanged except its import line and Deno globals
-let fn; globalThis.Deno={env:{get:k=>({SUPABASE_URL:`http://localhost:${PORT}`,SUPABASE_SERVICE_ROLE_KEY:SERVICE})[k]},serve:h=>{fn=h}};
+let fn; globalThis.Deno={env:{get:k=>({SUPABASE_URL:`http://localhost:${PORT}`,SUPABASE_SERVICE_ROLE_KEY:SERVICE,GOOGLE_CLIENT_ID:'cid',GOOGLE_CLIENT_SECRET:'sec'})[k]},serve:h=>{fn=h}};
 fs.writeFileSync('/home/claude/dev/fn.ts',fs.readFileSync(REPO+'/supabase/functions/admin-users/index.ts','utf8').replace('npm:@supabase/supabase-js@2','@supabase/supabase-js')); await import('./fn.ts'); const teamFn=fn;
 fs.writeFileSync('/home/claude/dev/gfn.ts',fs.readFileSync(REPO+'/supabase/functions/google/index.ts','utf8').replace('npm:@supabase/supabase-js@2','@supabase/supabase-js').replace('npm:xlsx@0.18.5','xlsx')); await import('./gfn.ts'); const googleFn=fn; const files=new Map();
 http.createServer(async(req,res)=>{ const url=new URL(req.url,'http://localhost'); const ch=[]; for await(const d of req)ch.push(d); const buf=Buffer.concat(ch), raw=buf.toString(); let body; try{body=raw?JSON.parse(raw):undefined}catch{}
@@ -58,7 +74,9 @@ http.createServer(async(req,res)=>{ const url=new URL(req.url,'http://localhost'
     const [u]=await q('select id,email from auth.users where id=$1',[uid]); if(!u)return send(404,{msg:'User not found'});
     if(req.method==='GET')return send(200,U(u)); if(req.method==='PUT'){pw.set(u.email,body.password);return send(200,U(u));} if(req.method==='DELETE'){await q('delete from auth.users where id=$1',[uid]);return send(200,{});} }
   if(p==='/functions/v1/admin-users'){const r=await teamFn(new Request('http://x/',{method:'POST',headers:{Authorization:req.headers.authorization||''},body:raw}));return send(r.status,await r.json());}
-  if(p==='/functions/v1/google'){const r=await googleFn(new Request('http://x/',{method:'POST',headers:{Authorization:req.headers.authorization||'','content-type':req.headers['content-type']||''},body:buf}));return send(r.status,await r.json().catch(()=>({})));}
+  if(p==='/__google'){return send(200,Object.fromEntries(Object.entries(G).map(([k,a])=>[k,{files:[...a.files.values()],mail:a.mail,cals:[...a.cals.values()].map(c=>({name:c.summary,tz:c.timeZone,events:[...c.events.values()]}))}])));}
+  if(p==='/functions/v1/google'&&req.method==='GET'){const r=await googleFn(new Request('http://x'+req.url));return send(200,{to:r.headers.get('location')});}
+  if(p==='/functions/v1/google'){const r=await googleFn(new Request('http://x/',{method:'POST',headers:{Authorization:req.headers.authorization||'','content-type':req.headers['content-type']||'',...(req.headers['x-cal-sync']?{'x-cal-sync':req.headers['x-cal-sync']}:{})},body:buf}));return send(r.status,await r.json().catch(()=>({})));}
   if(p.startsWith('/storage/v1/object/public/')){const f=files.get(decodeURIComponent(p.split('/public/')[1]));if(!f)return send(404,{});res.writeHead(200,{...H,'content-type':'image/png'});return res.end(f);}
   if(p.startsWith('/storage/v1/object/')){const u=tok.get(bearer),key=decodeURIComponent(p.split('/object/')[1]),c=await pool.connect(); try{await c.query('begin');await c.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:u?.id,role:u?'authenticated':'anon'})]);await c.query('set local role '+(u?'authenticated':'anon'));
     if(req.method==='POST'){const a=buf.indexOf(Buffer.from([0x89,0x50,0x4e,0x47])),z=buf.indexOf('IEND');if(a<0)throw new Error('mime type not supported');await c.query('insert into storage.objects(bucket_id,name) values($1,$2)',[key.split('/')[0],key.slice(key.indexOf('/')+1)]);files.set(key,buf.subarray(a,z+8));await c.query('commit');return send(200,{Key:key,Id:'x'});}

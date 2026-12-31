@@ -1,7 +1,8 @@
 // Supabase Edge Function: google
-// Connects the business Google account (admin only), stores booking documents in Google Drive,
-// and sends guest confirmation / cancellation emails through Gmail.
-// The Google secret and the account's refresh token stay on Supabase's servers — never in the website.
+// Every property has its OWN Google account: booking documents and backups (Drive), guest emails (Gmail), bookings calendar.
+// Each request names a property; the function checks that the signed-in person belongs to it, and only ever uses
+// that property's connection. Only the Main Admin connects accounts, runs backups and manages the calendar.
+// The Google secret and the accounts' refresh tokens stay on Supabase's servers — never in the website.
 //
 // Needs these Edge Function secrets (Supabase → Edge Functions → Secrets):
 //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
@@ -12,8 +13,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as XLSX from 'npm:xlsx@0.18.5';
 
-const MASTER_EMAIL = 'evansen.coliving@gmail.com';
-const APP_URL = 'https://evanmanuel.github.io/pms-rate-manager/';
 const ROOT_FOLDER_NAME = 'Reservation';
 const SCOPES = ['openid', 'email',
   'https://www.googleapis.com/auth/drive.file',
@@ -24,7 +23,16 @@ const ALLOWED_EXT = ['pdf', 'jpg', 'jpeg', 'png', 'heic', 'heif', 'doc', 'docx',
 const CATEGORIES = ['Passport', 'Payment slip', 'Other', 'Invoice'];
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+// New-style secret key first; the older service_role key only where the new one doesn't exist yet.
+const SERVICE_KEY = ((): string => {
+  try { const k = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; if (k) return k; } catch (_) { /* not set */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+})();
+// The test copy shares the live PMS's Google app: revoking there would also cut off the live connection,
+// so the account used by the live PMS can never be connected on the test copy.
+const IS_TEST = SUPABASE_URL.includes('tbbfjvchtuchrahikwdp');
+const LIVE_ACCOUNT = 'evansen.coliving@gmail.com';
+const APP_URL = 'https://evanmanuel.github.io/pms-rate-manager/' + (IS_TEST ? 'test/' : '');
 const CLIENT_ID = Deno.env.get('GOOGLE_CLIENT_ID') || '';
 const CLIENT_SECRET = Deno.env.get('GOOGLE_CLIENT_SECRET') || '';
 const REDIRECT_URI = `${SUPABASE_URL}/functions/v1/google`;
@@ -49,8 +57,8 @@ async function hmac(data: string) {
   const key = await crypto.subtle.importKey('raw', enc.encode(CLIENT_SECRET + SERVICE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
 }
-async function makeState(email: string) {
-  const payload = b64url(enc.encode(JSON.stringify({ u: email, t: Date.now() })));
+async function makeState(userId: string, pid: string) {
+  const payload = b64url(enc.encode(JSON.stringify({ u: userId, p: pid, t: Date.now() })));
   return `${payload}.${await hmac(payload)}`;
 }
 async function readState(state: string) {
@@ -58,19 +66,24 @@ async function readState(state: string) {
   if (!payload || !sig || sig !== await hmac(payload)) return null;
   const data = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
   if (Date.now() - data.t > 15 * 60 * 1000) return null;   // link valid for 15 minutes
-  return data as { u: string; t: number };
+  return data as { u: string; p: string; t: number };
 }
 const backToApp = (params: Record<string, string>) =>
   new Response(null, { status: 302, headers: { Location: `${APP_URL}?${new URLSearchParams(params)}` } });
 
-async function getConnection() {
-  const { data } = await db.from('google_connection').select('*').eq('id', 1).maybeSingle();
+async function getConnection(pid: string) {
+  const { data, error } = await db.from('google_connection').select('*').eq('property_id', pid).maybeSingle();
+  if (error) throw new Error(error.message);
   return data;
 }
+const saveConnection = async (pid: string, v: Record<string, unknown>) => {
+  const { error } = await db.from('google_connection').update(v).eq('property_id', pid);
+  if (error) throw new Error(error.message);
+};
 
-async function accessToken(): Promise<string> {
-  const conn = await getConnection();
-  if (!conn?.refresh_token) throw new Error('Google Drive is not connected. An admin can connect it in Settings.');
+async function accessToken(pid: string): Promise<string> {
+  const conn = await getConnection(pid);
+  if (!conn?.refresh_token) throw new Error('Google is not connected for this property yet. Contact Evansen PMS.');
   const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -78,7 +91,7 @@ async function accessToken(): Promise<string> {
   });
   const t = await r.json();
   if (!r.ok || !t.access_token) {
-    if (t.error === 'invalid_grant') throw new Error('The Google connection has expired. An admin needs to reconnect it in Settings.');
+    if (t.error === 'invalid_grant') throw new Error('The Google connection has expired. Contact Evansen PMS to reconnect it.');
     throw new Error('Could not reach Google: ' + (t.error_description || t.error || r.status));
   }
   return t.access_token;
@@ -105,32 +118,32 @@ async function createFolder(at: string, name: string, parent?: string) {
   });
   return f.id as string;
 }
-async function rootFolder(at: string) {
-  const conn = await getConnection();
+async function rootFolder(at: string, pid: string) {
+  const conn = await getConnection(pid);
   if (await folderAlive(at, conn?.root_folder_id)) return conn!.root_folder_id as string;
   const id = await createFolder(at, ROOT_FOLDER_NAME);
-  await db.from('google_connection').update({ root_folder_id: id }).eq('id', 1);
+  await saveConnection(pid, { root_folder_id: id });
   return id;
 }
 const folderName = (r: { confirmation_number: string; guest_name: string }) =>
   `${r.confirmation_number} - ${(r.guest_name || 'Guest').replace(/[\\/]/g, ' ').trim()}`;
 
-async function bookingFolder(at: string, res: { id: string; confirmation_number: string; guest_name: string }) {
+async function bookingFolder(at: string, res: { id: string; property_id: string; confirmation_number: string; guest_name: string }) {
   const { data: row } = await db.from('reservation_drive_folders').select('folder_id').eq('reservation_id', res.id).maybeSingle();
   if (await folderAlive(at, row?.folder_id)) return row!.folder_id as string;
-  const id = await createFolder(at, folderName(res), await rootFolder(at));
+  const id = await createFolder(at, folderName(res), await rootFolder(at, res.property_id));
   await db.from('reservation_drive_folders').upsert({ reservation_id: res.id, folder_id: id });
   return id;
 }
 /* ── Backups to Google Drive ("PMS Backup" folder, admin only) ── */
 const BACKUP_FOLDER_NAME = 'PMS Backup';
-const BACKUP_TABLES = ['reservations', 'reservation_history', 'reservation_misc_payments', 'reservation_charges', 'rooms', 'channels', 'reservation_files', 'reservation_drive_folders', 'app_settings', 'todo_dismissals', 'expenses'];
-const REPO = 'evanmanuel/pms-rate-manager';
+const BACKUP_TABLES = ['properties', 'property_members', 'reservations', 'reservation_history', 'reservation_misc_payments', 'reservation_charges', 'rooms', 'channels', 'reservation_files', 'reservation_drive_folders', 'app_settings', 'todo_dismissals', 'expenses'];
+type Property = { id: string; name: string; status: string; timezone: string };
 const folderLink = (id: string) => `https://drive.google.com/drive/folders/${id}`;
 
-// "2026 Nov 20 06.37" in Bali time (no colons: they break folder names on Windows)
-function baliStamp(d = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Makassar', year: 'numeric', month: 'short', day: '2-digit',
+// "2026 Nov 20 06.37" in the property's own time (no colons: they break folder names on Windows)
+function localStamp(timeZone: string, d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: 'short', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
   return `${p.year} ${p.month} ${p.day} ${p.hour}.${p.minute}`;
 }
@@ -148,24 +161,25 @@ async function driveUpload(at: string, name: string, parent: string, mime: strin
   if (!up.ok) throw new Error(`Google Drive upload failed for ${name}: ` + (g?.error?.message || up.status));
   return g;
 }
-async function backupInfo() {
-  const { data } = await db.from('app_settings').select('value').eq('key', 'backup').maybeSingle();
+async function backupInfo(pid: string) {
+  const { data } = await db.from('app_settings').select('value').eq('property_id', pid).eq('key', 'backup').maybeSingle();
   return (data?.value || {}) as Record<string, any>;
 }
-async function saveBackupInfo(v: Record<string, unknown>) {
-  await db.from('app_settings').upsert({ key: 'backup', value: v, updated_at: new Date().toISOString() });
+async function saveBackupInfo(pid: string, v: Record<string, unknown>) {
+  const { error } = await db.from('app_settings').upsert({ property_id: pid, key: 'backup', value: v, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
 }
-async function backupRoot(at: string) {
-  const info = await backupInfo();
+async function backupRoot(at: string, pid: string) {
+  const info = await backupInfo(pid);
   if (await folderAlive(at, info.folder_id)) return info.folder_id as string;
   const id = await createFolder(at, BACKUP_FOLDER_NAME);
-  await saveBackupInfo({ ...info, folder_id: id });
+  await saveBackupInfo(pid, { ...info, folder_id: id });
   return id;
 }
-async function allRows(table: string) {
+async function allRows(table: string, pid: string) {
   const rows: Record<string, unknown>[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from(table).select('*').range(from, from + 999);
+    const { data, error } = await db.from(table).select('*').eq(table === 'properties' ? 'id' : 'property_id', pid).range(from, from + 999);
     if (error) throw new Error(`Could not read ${table}: ${error.message}`);
     rows.push(...(data || []));
     if (!data || data.length < 1000) break;
@@ -173,15 +187,16 @@ async function allRows(table: string) {
   return rows;
 }
 
-async function backupDatabase(at: string, who: string) {
-  const stamp = baliStamp();
+// Only this property's rows
+async function backupDatabase(at: string, who: string, prop: Property) {
+  const stamp = localStamp(prop.timezone);
   const folderName = `Backup Database ${stamp}`;
-  const folderId = await createFolder(at, folderName, await backupRoot(at));
+  const folderId = await createFolder(at, folderName, await backupRoot(at, prop.id));
   const counts: Record<string, number> = {};
   const wb = XLSX.utils.book_new();
-  const readme = [['Evansen Co Living PMS — database backup'], ['Created', `${stamp} (Bali time)`], ['Created by', who], [''], ['Table', 'Rows']];
+  const readme = [[`${prop.name} — Evansen PMS backup`], ['Created', `${stamp} (property time)`], ['Created by', who], [''], ['Table', 'Rows']];
   for (const t of BACKUP_TABLES) {
-    const rows = await allRows(t);
+    const rows = await allRows(t, prop.id);
     counts[t] = rows.length;
     readme.push([t, rows.length]);
     await driveUpload(at, `${t}.json`, folderId, 'application/json', JSON.stringify(rows, null, 2));
@@ -194,35 +209,7 @@ async function backupDatabase(at: string, who: string) {
   const xlsx = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
   await driveUpload(at, `PMS Database ${stamp}.xlsx`, folderId, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsx);
   const entry = { at: new Date().toISOString(), by: who, folder_id: folderId, folder_name: folderName, counts };
-  await saveBackupInfo({ ...(await backupInfo()), database: entry });
-  return { ...entry, url: folderLink(folderId) };
-}
-
-async function backupWebsite(at: string, who: string) {
-  const c = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'ecl-pms-backup' } });
-  const commit = await c.json().catch(() => ({}));
-  if (!c.ok) throw new Error('Could not read the website version from GitHub: ' + (commit?.message || c.status));
-  const sha = String(commit.sha || '');
-  const z = await fetch(`https://codeload.github.com/${REPO}/zip/${sha}`, { headers: { 'User-Agent': 'ecl-pms-backup' } });
-  if (!z.ok) throw new Error('Could not download the website code from GitHub (' + z.status + ')');
-  const zip = new Uint8Array(await z.arrayBuffer());
-  const stamp = baliStamp();
-  const folderName = `Backup Website ${stamp}`;
-  const folderId = await createFolder(at, folderName, await backupRoot(at));
-  await driveUpload(at, `pms-rate-manager ${sha.slice(0, 7)}.zip`, folderId, 'application/zip', zip);
-  const info = [
-    'Evansen Co Living PMS — website backup',
-    `Created: ${stamp} (Bali time) by ${who}`,
-    '', `Repository: https://github.com/${REPO}`,
-    `Version (commit): ${sha}`,
-    `Version date: ${commit.commit?.committer?.date || ''}`,
-    `Last change: ${(commit.commit?.message || '').split('\n')[0]}`,
-    '', 'The ZIP holds the whole website, including the Supabase functions and database scripts (supabase/ folder).',
-    'To roll back, restore these files to the GitHub repository or ask for this version by its commit number.',
-  ].join('\n');
-  await driveUpload(at, 'backup-info.txt', folderId, 'text/plain', info);
-  const entry = { at: new Date().toISOString(), by: who, folder_id: folderId, folder_name: folderName, commit: sha, size_bytes: zip.length };
-  await saveBackupInfo({ ...(await backupInfo()), website: entry });
+  await saveBackupInfo(prop.id, { ...(await backupInfo(prop.id)), database: entry });
   return { ...entry, url: folderLink(folderId) };
 }
 
@@ -262,7 +249,7 @@ async function buildEmail(reservationId: string, kind: Kind) {
   const { data: r } = await db.from('reservations').select('*').eq('id', reservationId).maybeSingle();
   if (!r) throw new Error('Reservation not found.');
   const { data: property } = await db.from('properties').select('*').eq('id', r.property_id).single();
-  const from = String((await getConnection())?.email || '');
+  const from = String((await getConnection(r.property_id))?.email || '');
   const g = guestProfile(property, from), BRAND = g.brand, B = esc(g.brand);
   const to = String(r.guest_email || '').trim();
   if (!to) throw new Error('This booking has no guest email.');
@@ -440,20 +427,18 @@ async function sendGmail(at: string, { to, subject, html, text, from, brand, rep
   });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) {
-    if (r.status === 403) throw new Error('Google did not allow sending email. An admin should disconnect and reconnect Google in Settings, and tick the Gmail permission.');
+    if (r.status === 403) throw new Error('Google did not allow sending email. The Main Admin should reconnect Google in Settings and tick the Gmail permission.');
     throw new Error('Gmail error: ' + (body?.error?.message || r.status));
   }
   return body.id as string;
 }
 
-/* ── Google Calendar: "Evansen Bookings" ───────────────────────
+/* ── Google Calendar: "<Property> Bookings" ────────────────────
    Each live booking keeps 3 events, with fixed IDs so repeated syncs never duplicate:
      m = the stay bar (all-day, arrival → last night; reminder 2 days before at 09:00)
      a = arrival-day marker (09:00, notifies at 09:00)
      d = check-out-day marker (09:00, notifies the day before at 09:00)
    Cancelled / No-show / deleted bookings lose all three. */
-const CAL_NAME = 'Evansen Bookings';
-const CAL_TZ = 'Asia/Makassar';
 const ROOM_TYPE_COLORS: Record<string, string> = { watu: '10', pala: '7' };   // Basil green, Peacock blue
 const SPARE_COLORS = ['6', '3', '5', '4', '2', '9'];
 const HIDDEN_STATUSES = ['Cancelled', 'No-show'];
@@ -476,14 +461,19 @@ const addMonthsIso = (iso: string, k: number) => {
   const last = new Date(Date.UTC(y, m - 1 + k + 1, 0)).getUTCDate();
   return new Date(Date.UTC(y, m - 1 + k, Math.min(d, last))).toISOString().slice(0, 10);
 };
-const baliTodayIso = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const todayIn = (timeZone: string) => new Date().toLocaleDateString('en-CA', { timeZone });
 
+// Google limits how fast events can change: wait and try again instead of losing the update
 async function gcal(at: string, path: string, init: RequestInit = {}) {
-  const r = await fetch(`https://www.googleapis.com/calendar/v3/${path}`, {
-    ...init, headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
-  });
-  const body = r.status === 204 ? {} : await r.json().catch(() => ({}));
-  return { status: r.status, ok: r.ok, body };
+  for (let tryNo = 0; ; tryNo++) {
+    const r = await fetch(`https://www.googleapis.com/calendar/v3/${path}`, {
+      ...init, headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+    });
+    const body = r.status === 204 ? {} : await r.json().catch(() => ({}));
+    const busy = r.status === 429 || r.status >= 500 || (r.status === 403 && /rate ?limit|quota/i.test(JSON.stringify(body?.error || '')));
+    if (!busy || tryNo >= 5) return { status: r.status, ok: r.ok, body };
+    await new Promise(ok => setTimeout(ok, 500 * 2 ** tryNo + Math.random() * 500));
+  }
 }
 function calError(res: { status: number; body: any }) {
   if (res.status === 403) {
@@ -494,17 +484,17 @@ function calError(res: { status: number; body: any }) {
   return new Error('Google Calendar error: ' + (res.body?.error?.message || res.status));
 }
 
-async function ensureCalendar(at: string) {
-  const conn = await getConnection();
+async function ensureCalendar(at: string, prop: Property) {
+  const conn = await getConnection(prop.id);
   if (conn?.calendar_id) {
     const c = await gcal(at, `calendars/${encodeURIComponent(conn.calendar_id)}`);
     if (c.ok) return conn.calendar_id as string;
     if (c.status !== 404 && c.status !== 410) throw calError(c);
   }
   const c = await gcal(at, 'calendars', { method: 'POST', body: JSON.stringify({
-    summary: CAL_NAME, timeZone: CAL_TZ, description: 'Bookings from the Evansen Co Living PMS. Updated automatically — edit bookings in the PMS, not here.' }) });
+    summary: `${prop.name} Bookings`, timeZone: prop.timezone, description: 'Bookings from Evansen PMS. Updated automatically — edit bookings in the PMS, not here.' }) });
   if (!c.ok) throw calError(c);
-  await db.from('google_connection').update({ calendar_id: c.body.id }).eq('id', 1);
+  await saveConnection(prop.id, { calendar_id: c.body.id });
   return c.body.id as string;
 }
 
@@ -582,7 +572,7 @@ export function bookingCalendarText(r: any, pays: Pay[], charges: Chg[], hasPass
     `${r.country || 'Country not set'} · ${r.guests || 1} guest${Number(r.guests) > 1 ? 's' : ''} · phone ${String(r.guest_phone || '').trim() ? '✓' : '✗'} · email ${String(r.guest_email || '').trim() ? '✓' : '✗'}`,
     String(r.guest_email || '').trim() ? `Confirmation email ${confSent ? 'sent ✓' : 'not sent'}` : '',
   ].filter(Boolean);
-  const footer = [`Conf. ${r.confirmation_number} · Status: ${st}`, `Open in PMS → ${appUrl}?res=${r.id}`];
+  const footer = [`Conf. ${r.confirmation_number} · Status: ${st}`, `Open in PMS → ${appUrl}?p=${r.property_id}&res=${r.id}`];
   const block = (k: string[]) => ['⚠️ KEY POINTS', ...(k.length ? k.map(x => '• ' + x) : ['✓ All set']), '', '💳 PAYMENT', ...payment, '', '👤 GUEST', ...guest, '', ...footer].join('\n');
 
   // Check-out marker: what to settle before the guest leaves
@@ -600,9 +590,9 @@ export function bookingCalendarText(r: any, pays: Pay[], charges: Chg[], hasPass
   };
 }
 
-async function syncReservationCalendar(at: string, cal: string, resId: string) {
+async function syncReservationCalendar(at: string, cal: string, resId: string, prop: Property) {
   const ids = { m: calEventId(resId, 'm'), a: calEventId(resId, 'a'), d: calEventId(resId, 'd') };
-  const { data: r } = await db.from('reservations').select('*').eq('id', resId).maybeSingle();
+  const { data: r } = await db.from('reservations').select('*').eq('id', resId).eq('property_id', prop.id).maybeSingle();
   if (!r || HIDDEN_STATUSES.includes(r.status)) {
     for (const id of Object.values(ids)) await removeEvent(at, cal, id);
     return 'removed';
@@ -613,7 +603,7 @@ async function syncReservationCalendar(at: string, cal: string, resId: string) {
     db.from('reservation_files').select('id').eq('reservation_id', resId).eq('category', 'Passport').limit(1),
     db.from('reservation_history').select('id').eq('reservation_id', resId).eq('action', 'Confirmation email sent').limit(1),
   ]);
-  const today = baliTodayIso();
+  const today = todayIn(prop.timezone), CAL_TZ = prop.timezone;
   const t = bookingCalendarText(r, (pays || []) as Pay[], (charges || []) as Chg[], !!pass?.length, !!conf?.length, APP_URL, today);
   const colorId = roomColor(r.room_name);
   const lastNight = r.departure_date > r.arrival_date ? isoAdd(r.departure_date, -1) : r.arrival_date;
@@ -629,15 +619,33 @@ async function syncReservationCalendar(at: string, cal: string, resId: string) {
   return 'synced';
 }
 
-async function calSyncLog(error: string | null) {
-  await db.from('calendar_sync').update({ last_sync_at: new Date().toISOString(), last_error: error }).eq('id', 1);
+const calSyncLog = (pid: string, error: string | null) => saveConnection(pid, { cal_last_sync_at: new Date().toISOString(), cal_last_error: error });
+
+// Removes events of bookings that no longer exist (or are cancelled / no-show)
+async function removeLeftovers(at: string, cal: string, prop: Property) {
+  const keep = new Set((await allRows('reservations', prop.id)).filter(r => !HIDDEN_STATUSES.includes(String(r.status))).map(r => String(r.id).replace(/-/g, '')));
+  let page = '', removed = 0;
+  do {
+    const l = await gcal(at, `calendars/${encodeURIComponent(cal)}/events?maxResults=2500&fields=nextPageToken,items(id)${page ? '&pageToken=' + encodeURIComponent(page) : ''}`);
+    if (!l.ok) throw calError(l);
+    for (const ev of l.body.items || []) {
+      const m = String(ev.id).match(/^ecl([0-9a-f]{32})[mad]$/);
+      if (m && !keep.has(m[1])) { await removeEvent(at, cal, ev.id); removed++; }
+    }
+    page = l.body.nextPageToken || '';
+  } while (page);
+  return removed;
 }
 
 /* ── Google redirect after the admin approves access ───────── */
+async function isMainAdmin(userId: string) {
+  const { data } = await db.from('platform_admins').select('user_id').eq('user_id', userId).maybeSingle();
+  return !!data;
+}
 async function handleCallback(url: URL) {
   if (url.searchParams.get('error')) return backToApp({ google: 'error', msg: url.searchParams.get('error')! });
   const st = await readState(url.searchParams.get('state') || '');
-  if (!st || st.u !== MASTER_EMAIL) return backToApp({ google: 'error', msg: 'expired_or_invalid_request' });
+  if (!st || !(await isMainAdmin(st.u))) return backToApp({ google: 'error', msg: 'The link has expired. Please try again.' });
   const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -646,13 +654,21 @@ async function handleCallback(url: URL) {
   const t = await r.json();
   if (!r.ok || !t.refresh_token) return backToApp({ google: 'error', msg: t.error_description || t.error || 'no_refresh_token' });
   const info = await (await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${t.access_token}` } })).json();
-  const prev = await getConnection();
-  await db.from('google_connection').upsert({
-    id: 1, email: info.email || null, refresh_token: t.refresh_token, scopes: t.scope || SCOPES.join(' '),
-    root_folder_id: prev && prev.email === info.email ? prev.root_folder_id : null,
-    calendar_id: prev && prev.email === info.email ? prev.calendar_id : null,
-    connected_at: new Date().toISOString(), connected_by: st.u,
+  const email = String(info.email || '').toLowerCase();
+  if (!email) return backToApp({ google: 'error', msg: 'Google did not share the email address. Please try again.' });
+  if (IS_TEST && email === LIVE_ACCOUNT) return backToApp({ google: 'error', msg: 'This account belongs to the live PMS. Use another Google account on the test copy.' });
+  const missing = SCOPES.filter(x => x.startsWith('https://') && !String(t.scope || '').includes(x));
+  if (missing.length) return backToApp({ google: 'error', msg: 'Some permissions were not ticked. Connect again and tick every box.' });
+  const { data: used } = await db.from('google_connection').select('property_id').eq('email', email).not('refresh_token', 'is', null).neq('property_id', st.p);
+  if (used?.length) return backToApp({ google: 'error', msg: 'This Google account is already used by another property.' });
+  const prev = await getConnection(st.p);
+  const same = prev && String(prev.email || '').toLowerCase() === email;
+  const { error } = await db.from('google_connection').upsert({
+    property_id: st.p, email, refresh_token: t.refresh_token, scopes: t.scope,
+    root_folder_id: same ? prev.root_folder_id : null, calendar_id: same ? prev.calendar_id : null,
+    cal_last_error: null, connected_at: new Date().toISOString(), connected_by: String(st.u),
   });
+  if (error) return backToApp({ google: 'error', msg: 'Could not save the connection. Please try again.' });
   return backToApp({ google: 'connected' });
 }
 
@@ -668,15 +684,16 @@ Deno.serve(async (req) => {
     if (req.method === 'POST' && calKey) {
       const { data: sec } = await db.from('calendar_sync').select('secret').eq('id', 1).maybeSingle();
       if (!sec?.secret || sec.secret !== calKey) return fail('Forbidden', 403);
-      const { reservation_id } = await req.json().catch(() => ({}));
-      const c = await getConnection();
+      const { reservation_id, property_id } = await req.json().catch(() => ({}));
+      const { data: prop } = await db.from('properties').select('id, name, status, timezone').eq('id', property_id || '').maybeSingle();
+      const c = prop && await getConnection(prop.id);
       if (!reservation_id || !c?.refresh_token || !c?.calendar_id) return json({ skipped: true });
       try {
-        const res = await syncReservationCalendar(await accessToken(), c.calendar_id, String(reservation_id));
-        await calSyncLog(null);
+        const res = await syncReservationCalendar(await accessToken(prop.id), c.calendar_id, String(reservation_id), prop);
+        await calSyncLog(prop.id, null);
         return json({ ok: true, result: res });
       } catch (e) {
-        await calSyncLog(`${new Date().toISOString().slice(0, 16)} · ${(e as Error).message}`);
+        await calSyncLog(prop.id, `${new Date().toISOString().slice(0, 16)} · ${(e as Error).message}`);
         return fail((e as Error).message, 500);
       }
     }
@@ -686,54 +703,70 @@ Deno.serve(async (req) => {
     const { data: { user } } = await db.auth.getUser(token);
     if (!user) return fail('Please sign in again.', 401);
     const who = user.email || 'unknown';
-    const isAdmin = user.email === MASTER_EMAIL;
 
     const isForm = (req.headers.get('content-type') || '').includes('multipart/form-data');
     const form = isForm ? await req.formData() : null;
     const body = isForm ? {} : await req.json().catch(() => ({}));
     const action = String(form ? form.get('action') : body.action || '');
 
+    // Which property, and what may this person do there?
+    const pid = String((form ? form.get('property_id') : body.property_id) || '');
+    if (!/^[0-9a-f-]{36}$/i.test(pid)) return fail('Choose a property first.');
+    const [{ data: prop }, { data: member }, isAdmin] = await Promise.all([
+      db.from('properties').select('id, name, status, timezone').eq('id', pid).maybeSingle(),
+      db.from('property_members').select('role').eq('property_id', pid).eq('user_id', user.id).maybeSingle(),
+      isMainAdmin(user.id),
+    ]);
+    const mayOpen = prop && (isAdmin || (member && prop.status !== 'archived' && (prop.status !== 'setup' || member.role === 'owner')));
+    if (!mayOpen) return fail('You do not have access to this property.', 403);
+    const mayWrite = isAdmin ? prop.status !== 'archived' : ['setup', 'trial', 'active', 'grace'].includes(prop.status);
+    if (['upload', 'delete', 'rename-folder', 'email-send'].includes(action) && !mayWrite) return fail('This property is view only.', 403);
+    const booking = async (id: unknown) => (await db.from('reservations').select('id, property_id, confirmation_number, guest_name').eq('id', String(id || '')).eq('property_id', pid).maybeSingle()).data;
+    const fileRow = async (id: unknown) => (await db.from('reservation_files').select('*').eq('id', String(id || '')).eq('property_id', pid).maybeSingle()).data;
+
     switch (action) {
       case 'status': {
-        const c = await getConnection();
-        return json({ configured: !!(CLIENT_ID && CLIENT_SECRET), connected: !!c?.refresh_token, email: c?.email || null,
+        const c = await getConnection(pid);
+        return json({ configured: !!(CLIENT_ID && CLIENT_SECRET), connected: !!c?.refresh_token, email: isAdmin ? c?.email || null : null,
                       connected_at: c?.connected_at || null, can_manage: isAdmin });
       }
       case 'cal-status': {
-        if (!isAdmin) return fail('Only the administrator can manage the calendar.', 403);
-        const c = await getConnection();
-        const { data: log } = await db.from('calendar_sync').select('last_sync_at, last_error').eq('id', 1).maybeSingle();
+        if (!isAdmin) return fail('Only the Main Admin can manage the calendar.', 403);
+        const c = await getConnection(pid);
         return json({ connected: !!c?.refresh_token, scope_ok: String(c?.scopes || '').includes(CAL_SCOPE),
-                      calendar_on: !!c?.calendar_id, last_sync_at: log?.last_sync_at || null, last_error: log?.last_error || null });
+                      calendar_on: !!c?.calendar_id, last_sync_at: c?.cal_last_sync_at || null, last_error: c?.cal_last_error || null });
       }
       case 'cal-sync-all': {
-        if (!isAdmin) return fail('Only the administrator can manage the calendar.', 403);
-        const c = await getConnection();
+        if (!isAdmin) return fail('Only the Main Admin can manage the calendar.', 403);
+        const c = await getConnection(pid);
         if (!String(c?.scopes || '').includes(CAL_SCOPE)) return fail('Reconnect Google first and allow the Calendar permission.');
-        const at = await accessToken();
-        const cal = await ensureCalendar(at);
-        const from = isoAdd(baliTodayIso(), -60);
-        const { data: list } = await db.from('reservations').select('id').gte('departure_date', from).order('arrival_date');
-        let synced = 0, removed = 0;
-        for (const x of list || []) { (await syncReservationCalendar(at, cal, x.id)) === 'synced' ? synced++ : removed++; }
-        await calSyncLog(null);
+        const at = await accessToken(pid);
+        const cal = await ensureCalendar(at, prop);
+        const from = isoAdd(todayIn(prop.timezone), -60);
+        const list = (await allRows('reservations', pid)).filter(x => String(x.departure_date) >= from && !HIDDEN_STATUSES.includes(String(x.status)));
+        let synced = 0;
+        const next = async () => { for (let x = list.pop(); x; x = list.pop()) { await syncReservationCalendar(at, cal, String(x.id), prop); synced++; } };
+        await Promise.all([next(), next(), next(), next()]);
+        const removed = await removeLeftovers(at, cal, prop);
+        await calSyncLog(pid, null);
         return json({ synced, removed, calendar_id: cal });
       }
       case 'auth-url': {
-        if (!isAdmin) return fail('Only the administrator can connect Google.', 403);
+        if (!isAdmin) return fail('Only the Main Admin can connect Google.', 403);
         if (!CLIENT_ID || !CLIENT_SECRET) return fail('Google client ID/secret are not set in Supabase secrets yet.');
+        const c = await getConnection(pid);
         const p = new URLSearchParams({
           client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, response_type: 'code', scope: SCOPES.join(' '),
-          access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true',
-          login_hint: MASTER_EMAIL, state: await makeState(who),
+          access_type: 'offline', prompt: 'consent select_account',
+          ...(c?.email ? { login_hint: c.email } : {}), state: await makeState(user.id, pid),
         });
         return json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${p}` });
       }
       case 'disconnect': {
-        if (!isAdmin) return fail('Only the administrator can disconnect Google.', 403);
-        const c = await getConnection();
+        if (!isAdmin) return fail('Only the Main Admin can disconnect Google.', 403);
+        const c = await getConnection(pid);
         if (c?.refresh_token) await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(c.refresh_token)}`, { method: 'POST' }).catch(() => {});
-        await db.from('google_connection').update({ refresh_token: null, connected_at: null }).eq('id', 1);
+        await saveConnection(pid, { refresh_token: null, connected_at: null });
         return json({ ok: true });
       }
 
@@ -746,10 +779,10 @@ Deno.serve(async (req) => {
         const ext = (file.name.split('.').pop() || '').toLowerCase();
         if (!ALLOWED_EXT.includes(ext)) return fail('This file type is not allowed. Use PDF, JPG, PNG, HEIC, Word or Excel.');
         if (file.size > MAX_BYTES) return fail('File is larger than 10 MB.');
-        const { data: res } = await db.from('reservations').select('id, confirmation_number, guest_name').eq('id', reservationId).maybeSingle();
+        const res = await booking(reservationId);
         if (!res) return fail('Reservation not found.', 404);
 
-        const at = await accessToken();
+        const at = await accessToken(pid);
         const folderId = await bookingFolder(at, res);
         const boundary = 'ecl' + crypto.randomUUID();
         const meta = JSON.stringify({ name: file.name, parents: [folderId] });
@@ -778,9 +811,9 @@ Deno.serve(async (req) => {
       }
 
       case 'download': {
-        const { data: f } = await db.from('reservation_files').select('*').eq('id', body.file_id || '').maybeSingle();
+        const f = await fileRow(body.file_id);
         if (!f) return fail('File not found.', 404);
-        const at = await accessToken();
+        const at = await accessToken(pid);
         const r = await fetch(`https://www.googleapis.com/drive/v3/files/${f.drive_file_id}?alt=media`, { headers: { Authorization: `Bearer ${at}` } });
         if (!r.ok) return fail(r.status === 404 ? 'This file is no longer in Google Drive.' : 'Could not open the file from Google Drive.', r.status === 404 ? 404 : 502);
         return new Response(r.body, { headers: { ...cors,
@@ -789,9 +822,9 @@ Deno.serve(async (req) => {
       }
 
       case 'delete': {
-        const { data: f } = await db.from('reservation_files').select('*').eq('id', body.file_id || '').maybeSingle();
+        const f = await fileRow(body.file_id);
         if (!f) return fail('File not found.', 404);
-        const at = await accessToken();
+        const at = await accessToken(pid);
         await drive(at, `files/${f.drive_file_id}`, { method: 'PATCH', body: JSON.stringify({ trashed: true }) });  // to Drive trash (30 days)
         await db.from('reservation_files').delete().eq('id', f.id);
         await logHistory(f.reservation_id, who, 'File deleted', `${f.category} · ${f.name}`, true);
@@ -799,11 +832,11 @@ Deno.serve(async (req) => {
       }
 
       case 'rename-folder': {
-        const { data: row } = await db.from('reservation_drive_folders').select('folder_id').eq('reservation_id', body.reservation_id || '').maybeSingle();
-        if (!row) return json({ ok: true, skipped: 'no folder yet' });
-        const { data: res } = await db.from('reservations').select('id, confirmation_number, guest_name').eq('id', body.reservation_id).maybeSingle();
+        const res = await booking(body.reservation_id);
         if (!res) return fail('Reservation not found.', 404);
-        const at = await accessToken();
+        const { data: row } = await db.from('reservation_drive_folders').select('folder_id').eq('reservation_id', res.id).maybeSingle();
+        if (!row) return json({ ok: true, skipped: 'no folder yet' });
+                const at = await accessToken(pid);
         await drive(at, `files/${row.folder_id}`, { method: 'PATCH', body: JSON.stringify({ name: folderName(res) }) });
         return json({ ok: true });
       }
@@ -811,11 +844,12 @@ Deno.serve(async (req) => {
       case 'email-preview':
       case 'email-send': {
         const kind = body.kind === 'cancellation' ? 'cancellation' : 'confirmation';
+        if (!await booking(body.reservation_id)) return fail('Reservation not found.', 404);
         let mail;
         try { mail = await buildEmail(String(body.reservation_id || ''), kind); }
         catch (e) { return fail(String((e as Error).message)); }
         if (action === 'email-preview') return json({ to: mail.to, from: mail.from, subject: mail.subject, html: mail.html });
-        const at = await accessToken();
+        const at = await accessToken(pid);
         const id = await sendGmail(at, mail);
         await db.from('reservation_history').insert({
           reservation_id: mail.reservation.id, changed_by: who,
@@ -825,21 +859,9 @@ Deno.serve(async (req) => {
         return json({ ok: true, id, to: mail.to });
       }
 
-      case 'rename-root': {
-        // Renames the existing main documents folder to ROOT_FOLDER_NAME (same folder, contents untouched)
-        if (!isAdmin) return fail('Only the administrator can do this.', 403);
-        const at = await accessToken();
-        const id = await rootFolder(at);
-        const f = await drive(at, `files/${id}?fields=id,name`, { method: 'PATCH', body: JSON.stringify({ name: ROOT_FOLDER_NAME }) });
-        return json({ ok: true, id, name: f?.name });
-      }
-
-      case 'backup-db':
-      case 'backup-web': {
-        if (!isAdmin) return fail('Only the administrator can run backups.', 403);
-        const at = await accessToken();
-        const result = action === 'backup-db' ? await backupDatabase(at, who) : await backupWebsite(at, who);
-        return json({ ok: true, ...result });
+      case 'backup-db': {
+        if (!isAdmin) return fail('Only the Main Admin can run backups.', 403);
+        return json({ ok: true, ...(await backupDatabase(await accessToken(pid), who, prop)) });
       }
 
       default:
